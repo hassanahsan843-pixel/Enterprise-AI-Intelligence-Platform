@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: backend-api}
+spec:
+  replicas: 2
+  selector: {matchLabels: {app: backend-api}}
+  template:
+    metadata: {labels: {app: backend-api}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: backend-api
+          image: eap-backend
+          envFrom:
+            - configMapRef: {name: backend-config}
+            - secretRef: {name: backend-secrets}
+          ports: [{containerPort: 8000}]
+          livenessProbe: {httpGet: {path: /healthz, port: 8000}, initialDelaySeconds: 15, periodSeconds: 20}
+          readinessProbe: {httpGet: {path: /readyz, port: 8000}, periodSeconds: 10, timeoutSeconds: 8}
+          resources:
+            requests: {cpu: 250m, memory: 512Mi}
+            limits: {memory: 1Gi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - {name: tmp, emptyDir: {}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: backend-api}
+spec:
+  selector: {app: backend-api}
+  ports: [{port: 8000, targetPort: 8000}]

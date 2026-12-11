@@ -1,0 +1,28 @@
+# Browser tests. Use together with docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.e2e.yml ...
+# The API talks to a scripted stand-in instead of a language model.
+services:
+  fake-llm:
+    image: eap-backend:dev
+    pull_policy: never
+    command: ["python", "/e2e/fake_llm.py"]
+    volumes: ["./frontend/e2e:/e2e:ro"]
+
+  backend-api:
+    environment:
+      EAP_OLLAMA_URL: http://fake-llm:11434
+    depends_on:
+      fake-llm:
+        condition: service_started
+
+  e2e:
+    profiles: ["tools"]
+    build:
+      context: ./frontend
+      dockerfile: e2e/Dockerfile
+    image: eap-e2e:dev
+    # Shares the web app's network, so http://localhost:3000 is the app itself.
+    network_mode: "service:frontend"
+    environment:
+      E2E_TENANT: ${E2E_TENANT:-}
+      E2E_PASSWORD: ${SEED_PASSWORD:-demo-Passw0rd-2026}

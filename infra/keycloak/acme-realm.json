@@ -1,0 +1,73 @@
+{
+  "realm": "acme",
+  "enabled": true,
+  "groups": [
+    {
+      "name": "engineering"
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "eap",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "eap-dev-oidc-secret",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:3000/backend/api/v1/auth/oidc/acme-keycloak/callback"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "id.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "hr.employee@acme.example",
+      "email": "hr.employee@acme.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "HR Employee",
+      "lastName": "Acme",
+      "groups": [],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo-Passw0rd-2026",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "sso.newcomer@acme.example",
+      "email": "sso.newcomer@acme.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "SSO Newcomer",
+      "lastName": "Acme",
+      "groups": [
+        "engineering"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo-Passw0rd-2026",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: model-server}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: model-server}}
+  template:
+    metadata: {labels: {app: model-server}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: model-server
+          image: eap-model-server
+          ports: [{containerPort: 8100}]
+          livenessProbe: {httpGet: {path: /healthz, port: 8100}, initialDelaySeconds: 15, periodSeconds: 20}
+          readinessProbe: {httpGet: {path: /healthz, port: 8100}, periodSeconds: 10, timeoutSeconds: 8}
+          resources:
+            requests: {cpu: 1, memory: 4Gi}
+            limits: {memory: 8Gi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            - {name: models, mountPath: /hf-cache}
+      volumes:
+        - {name: tmp, emptyDir: {}}
+        - {name: models, persistentVolumeClaim: {claimName: model-cache}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: model-server}
+spec:
+  selector: {app: model-server}
+  ports: [{port: 8100, targetPort: 8100}]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: model-cache}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 10Gi}}

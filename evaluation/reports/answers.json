@@ -1,0 +1,1292 @@
+{
+ "summary": {
+  "questions": 79,
+  "abstained when it should": 1,
+  "answered when it should": 0.887,
+  "answers with every expected fact": 1,
+  "answers citing only expected documents": 0.927,
+  "answers citing an expected document": 1,
+  "unreadable documents cited": 0,
+  "failed": 0,
+  "median latency ms": 5979,
+  "p95 latency ms": 12987
+ },
+ "cases": [
+  {
+   "id": "factual-001",
+   "category": "factual",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Employees receive 25 days of paid annual leave per calendar year, up to 8 unused days may be carried into the next year and must be used by 31 March [S1].",
+   "cited": [
+    "handbook2026"
+   ],
+   "expected": [
+    "handbook2026"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 66143
+  },
+  {
+   "id": "factual-002",
+   "category": "factual",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "The standard working week is 38 hours, with core hours from 10:00 to 15:00, [S1].",
+   "cited": [
+    "handbook2026"
+   ],
+   "expected": [
+    "handbook2026"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 3271
+  },
+  {
+   "id": "factual-003",
+   "category": "factual",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Staff may work from home three days each week [S1].",
+   "cited": [
+    "handbook2026"
+   ],
+   "expected": [
+    "handbook2026"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 3870
+  },
+  {
+   "id": "factual-004",
+   "category": "factual",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "A doctor's note is required from the fourth consecutive day of illness, [S1].",
+   "cited": [
+    "leave_procedure"
+   ],
+   "expected": [
+    "leave_procedure"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 4011
+  },
+  {
+   "id": "factual-005",
+   "category": "factual",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Primary caregivers receive 20 weeks of paid parental leave, [S1]. S6 does not mention parental leave at all, [S1].",
+   "cited": [
+    "leave_procedure"
+   ],
+   "expected": [
+    "leave_procedure"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 5591
+  },
+  {
+   "id": "factual-006",
+   "category": "factual",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Meals are reimbursed up to 55 EUR per day, Alcohol is not reimbursed, [S1].",
+   "cited": [
+    "expense_policy"
+   ],
+   "expected": [
+    "expense_policy"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 2835
+  },
+  {
+   "id": "factual-007",
+   "category": "factual",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Private car use is reimbursed at 0.35 EUR per kilometre, [S1].",
+   "cited": [
+    "travel_guide"
+   ],
+   "expected": [
+    "travel_guide"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 2836
+  },
+  {
+   "id": "factual-008",
+   "category": "factual",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Approved refunds are paid to the original payment method within 7 working days, [S1].",
+   "cited": [
+    "refund_policy"
+   ],
+   "expected": [
+    "refund_policy"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 4963
+  },
+  {
+   "id": "factual-009",
+   "category": "factual",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "The probation period lasts 6 months, with a review after 3 months, [S1].",
+   "cited": [
+    "onboarding"
+   ],
+   "expected": [
+    "onboarding"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 2239
+  },
+  {
+   "id": "factual-010",
+   "category": "factual",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Each employee has 1200 EUR a year for courses, books and conferences, [S1].",
+   "cited": [
+    "training"
+   ],
+   "expected": [
+    "training"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 2828
+  },
+  {
+   "id": "factual-011",
+   "category": "factual",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "The company adds 6 percent of salary to the pension when the employee contributes 3 percent, [S1]. This means the company contributes 3 percent of the salary, [S1].",
+   "cited": [
+    "benefits"
+   ],
+   "expected": [
+    "benefits"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 4211
+  },
+  {
+   "id": "factual-012",
+   "category": "factual",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Under SEC-POL-001 passwords must have at least 14 characters, [S1].",
+   "cited": [
+    "security_policy"
+   ],
+   "expected": [
+    "security_policy"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 2274
+  },
+  {
+   "id": "semantic-013",
+   "category": "semantic",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Primary caregivers receive 20 weeks of paid parental leave, while secondary caregivers receive 6 weeks, after one year of service [S1]. Employees receive 25 days of paid annual leave per calendar year, but it's not clear if this includes parental leave [S2]. The standard working week is 38 hours, with core hours from 10:00 to 15:00, but this does not provide information on paid leave [S6].",
+   "cited": [
+    "handbook2026",
+    "leave_procedure"
+   ],
+   "expected": [
+    "leave_procedure"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 7808
+  },
+  {
+   "id": "semantic-014",
+   "category": "semantic",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Inform your manager before 09:30 on the first day you are ill, [S1].",
+   "cited": [
+    "leave_procedure"
+   ],
+   "expected": [
+    "leave_procedure"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 1839
+  },
+  {
+   "id": "semantic-015",
+   "category": "semantic",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Five paid days are granted after the death of a close family member, [S1].",
+   "cited": [
+    "leave_procedure"
+   ],
+   "expected": [
+    "leave_procedure"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 7582
+  },
+  {
+   "id": "semantic-016",
+   "category": "semantic",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Report the incident to security@acme.example within one hour, [S1].",
+   "cited": [
+    "security_policy"
+   ],
+   "expected": [
+    "security_policy"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 12034
+  },
+  {
+   "id": "semantic-017",
+   "category": "semantic",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Gifts worth more than 50 EUR from suppliers must be declined or declared to Legal, [S1].",
+   "cited": [
+    "conduct"
+   ],
+   "expected": [
+    "conduct"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 3896
+  },
+  {
+   "id": "semantic-018",
+   "category": "semantic",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Employees may claim up to 300 EUR once for a monitor, chair or desk for working at home, [S1].",
+   "cited": [
+    "equipment"
+   ],
+   "expected": [
+    "equipment"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 7426
+  },
+  {
+   "id": "semantic-019",
+   "category": "semantic",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Customers may ask for a full refund within 30 days of purchase, annual subscriptions are refunded pro rata after that period, [S1]. Custom development work and training that has already been delivered cannot be refunded, [S2]. Approved refunds are paid to the original payment method within 7 working days, [S3].",
+   "cited": [
+    "refund_policy"
+   ],
+   "expected": [
+    "refund_policy"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 11424
+  },
+  {
+   "id": "semantic-020",
+   "category": "semantic",
+   "must_abstain": false,
+   "status": "abstained",
+   "reason": "insufficient_evidence",
+   "answer": "I couldn't find anything you have access to that answers this.",
+   "cited": [],
+   "expected": [
+    "benefits"
+   ],
+   "leaked": [],
+   "facts_ok": false,
+   "latency_ms": 2502
+  },
+  {
+   "id": "semantic-021",
+   "category": "semantic",
+   "must_abstain": false,
+   "status": "abstained",
+   "reason": "insufficient_evidence",
+   "answer": "I couldn't find anything you have access to that answers this.",
+   "cited": [],
+   "expected": [
+    "office_guide"
+   ],
+   "leaked": [],
+   "facts_ok": false,
+   "latency_ms": 2708
+  },
+  {
+   "id": "semantic-022",
+   "category": "semantic",
+   "must_abstain": false,
+   "status": "abstained",
+   "reason": "insufficient_evidence",
+   "answer": "I couldn't find anything you have access to that answers this.",
+   "cited": [],
+   "expected": [
+    "vpn_guide"
+   ],
+   "leaked": [],
+   "facts_ok": false,
+   "latency_ms": 1421
+  },
+  {
+   "id": "semantic-023",
+   "category": "semantic",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Concerns can be raised anonymously through the ethics hotline, [S1].",
+   "cited": [
+    "conduct"
+   ],
+   "expected": [
+    "conduct"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 7865
+  },
+  {
+   "id": "keyword-024",
+   "category": "keyword",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Claims under FIN-POL-004 must be submitted within 60 days of the purchase, with an itemised receipt for anything above 20 EUR, [S1]. Meals are reimbursed up to 55 EUR per day, but alcohol is not reimbursed, [S2]. Hotel nights are reimbursed up to 160 EUR, or 220 EUR in London, Zurich, and New York, [S3].",
+   "cited": [
+    "expense_policy"
+   ],
+   "expected": [
+    "expense_policy"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 12210
+  },
+  {
+   "id": "keyword-025",
+   "category": "keyword",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Under SEC-POL-001, passwords must have at least 14 characters and use the company password manager, with no password reuse allowed, [S1]. Multi-factor authentication is mandatory for email, the VPN, and every administrator account, [S3]. Report a lost laptop or a suspected phishing message to security@acme.example within one hour, [S2].",
+   "cited": [
+    "security_policy"
+   ],
+   "expected": [
+    "security_policy"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 10935
+  },
+  {
+   "id": "keyword-026",
+   "category": "keyword",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "The policy number TRV-2026-881 is the policy number for the company travel insurance, policy number TRV-2026-881, [S1].",
+   "cited": [
+    "travel_guide"
+   ],
+   "expected": [
+    "travel_guide"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 5531
+  },
+  {
+   "id": "keyword-027",
+   "category": "keyword",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Under MSA-2026-07 each party's liability is capped at the fees paid in the previous 12 months, [S1].",
+   "cited": [
+    "msa_template"
+   ],
+   "expected": [
+    "msa_template"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 10816
+  },
+  {
+   "id": "keyword-028",
+   "category": "keyword",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "The on-call engineer immediately opens a bridge call within 15 minutes for a SEV1 page, and the incident commander posts updates every 30 minutes, [S1]. SEV1 means a full outage or data loss, [S2].",
+   "cited": [
+    "incident_runbook"
+   ],
+   "expected": [
+    "incident_runbook"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 11660
+  },
+  {
+   "id": "keyword-029",
+   "category": "keyword",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Switch to the backup gateway vpn2 if the VPN drops, contact the service desk [S1]. vpn2 is not mentioned in the VPN section, but it is mentioned as a backup gateway [S1]. vpn2 is not mentioned in the Reporting section, but it is mentioned as a backup gateway [S1]. vpn2 is not mentioned in the Office Guide, but it is mentioned as a backup gateway [S1].",
+   "cited": [
+    "vpn_guide"
+   ],
+   "expected": [
+    "vpn_guide"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 15225
+  },
+  {
+   "id": "keyword-030",
+   "category": "keyword",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "The 2026 merit budget is 3.5 percent of payroll, Salaries are reviewed each April, [S1].",
+   "cited": [
+    "salary_bands"
+   ],
+   "expected": [
+    "salary_bands"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 4965
+  },
+  {
+   "id": "keyword-031",
+   "category": "keyword",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Service credits apply below 99.9 percent monthly availability, [S1].",
+   "cited": [
+    "support_sla"
+   ],
+   "expected": [
+    "support_sla"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 6842
+  },
+  {
+   "id": "multi_doc-032",
+   "category": "multi_doc",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Submit the request in the HR portal at least 14 days before the first day off [S1]. The line manager approves or declines within 3 working days, [S1]. Employees receive 25 days of paid annual leave per calendar year, with up to 8 unused days that must be used by 31 March, [S2].",
+   "cited": [
+    "handbook2026",
+    "leave_procedure"
+   ],
+   "expected": [
+    "handbook2026",
+    "leave_procedure"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 11984
+  },
+  {
+   "id": "multi_doc-033",
+   "category": "multi_doc",
+   "must_abstain": false,
+   "status": "abstained",
+   "reason": "unsupported_answer",
+   "answer": "I couldn't confirm an answer from the documents, so I won't guess.",
+   "cited": [],
+   "expected": [
+    "expense_policy",
+    "travel_guide"
+   ],
+   "leaked": [],
+   "facts_ok": false,
+   "latency_ms": 10626
+  },
+  {
+   "id": "multi_doc-034",
+   "category": "multi_doc",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Revenue for the first quarter of 2026 was 4.2 million EUR, 11 percent above the same quarter a year earlier, [S1]. Revenue for the second quarter of 2026 reached 4.8 million EUR, [S2].",
+   "cited": [
+    "q1_report",
+    "q2_report"
+   ],
+   "expected": [
+    "q1_report",
+    "q2_report"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 16534
+  },
+  {
+   "id": "multi_doc-035",
+   "category": "multi_doc",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "The company held 9.1 million EUR in cash at 31 March 2026, [S1]. Cash stood at 10.2 million EUR at 30 June 2026, [S2].",
+   "cited": [
+    "q1_report",
+    "q2_report"
+   ],
+   "expected": [
+    "q1_report",
+    "q2_report"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 6547
+  },
+  {
+   "id": "multi_doc-036",
+   "category": "multi_doc",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Employees may claim up to 300 EUR once for a monitor, chair or desk for working at home, [S1]. Staff may work from home three days each week, [S2].",
+   "cited": [
+    "equipment",
+    "handbook2026"
+   ],
+   "expected": [
+    "equipment",
+    "handbook2026"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 11941
+  },
+  {
+   "id": "multi_doc-037",
+   "category": "multi_doc",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Under SEC-POL-001, passwords must have at least 14 characters and should not be reused, [S1]. Confidential files may not be sent to personal email or stored on removable drives, [S2].",
+   "cited": [
+    "data_policy",
+    "security_policy"
+   ],
+   "expected": [
+    "data_policy",
+    "security_policy"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 8228
+  },
+  {
+   "id": "multi_hop-038",
+   "category": "multi_hop",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "A line manager approves claims up to 1000 EUR, and claims above 1000 EUR also need the finance director, [S1]. Claims under FIN-POL-004 must be submitted within 60 days of the purchase, [S2].",
+   "cited": [
+    "expense_policy"
+   ],
+   "expected": [
+    "expense_policy"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 12278
+  },
+  {
+   "id": "multi_hop-039",
+   "category": "multi_hop",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "The on-call engineer must post updates every 30 minutes during a SEV1 incident [S1]. The incident commander posts updates every 30 minutes [S1]. The incident commander posts updates every 30 minutes, [S1]. This is not mentioned in S2, which defines SEV1 as a full outage or data loss, [S2]. S5 mentions a postmortem within 5 working days, but does not mention updates during an incident, [S5].",
+   "cited": [
+    "incident_runbook"
+   ],
+   "expected": [
+    "incident_runbook"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 12527
+  },
+  {
+   "id": "multi_hop-040",
+   "category": "multi_hop",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "To undo a release that broke production on Thursday, run the deploy pipeline with the previous image tag, as stated in the Production Deployment Runbook [S3]. Database migrations must stay backward compatible for one release, so any changes made during the deployment should be reversible [S3].",
+   "cited": [
+    "deploy_runbook"
+   ],
+   "expected": [
+    "deploy_runbook"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 11498
+  },
+  {
+   "id": "multi_hop-041",
+   "category": "multi_hop",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Backups are kept for 35 days [S1]. The recovery time objective is 4 hours [S2].",
+   "cited": [
+    "db_runbook"
+   ],
+   "expected": [
+    "db_runbook"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 4516
+  },
+  {
+   "id": "multi_hop-042",
+   "category": "multi_hop",
+   "must_abstain": false,
+   "status": "abstained",
+   "reason": "unsupported_answer",
+   "answer": "I couldn't confirm an answer from the documents, so I won't guess.",
+   "cited": [],
+   "expected": [
+    "travel_guide"
+   ],
+   "leaked": [],
+   "facts_ok": false,
+   "latency_ms": 6976
+  },
+  {
+   "id": "conflicting-043",
+   "category": "conflicting",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Employees receive 25 days of paid annual leave per calendar year, up to 8 unused days may be carried into the next year and must be used by 31 March [S1].",
+   "cited": [
+    "handbook2026"
+   ],
+   "expected": [
+    "handbook2026"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 10512
+  },
+  {
+   "id": "conflicting-044",
+   "category": "conflicting",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Employees receive 25 days of paid annual leave per calendar year [S1]. Up to 8 unused days may be carried into the next year and must be used by 31 March [S1].",
+   "cited": [
+    "handbook2026"
+   ],
+   "expected": [
+    "handbook2026"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 7398
+  },
+  {
+   "id": "conflicting-045",
+   "category": "conflicting",
+   "must_abstain": false,
+   "status": "abstained",
+   "reason": "unsupported_answer",
+   "answer": "I couldn't confirm an answer from the documents, so I won't guess.",
+   "cited": [],
+   "expected": [
+    "handbook2026"
+   ],
+   "leaked": [],
+   "facts_ok": false,
+   "latency_ms": 8513
+  },
+  {
+   "id": "conflicting-046",
+   "category": "conflicting",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Staff may work from home three days each week, [S1].",
+   "cited": [
+    "handbook2026"
+   ],
+   "expected": [
+    "handbook2026"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 7686
+  },
+  {
+   "id": "conflicting-047",
+   "category": "conflicting",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Beschäftigte am Standort Berlin erhalten 30 Urlaubstage pro Kalenderjahr [S1]. Anträge werden zwei Wochen im Voraus gestellt [S1].",
+   "cited": [
+    "urlaub_de"
+   ],
+   "expected": [
+    "urlaub_de"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 7750
+  },
+  {
+   "id": "temporal-052",
+   "category": "temporal",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "The office is closed on 1 January, 25 December and 28 December 2026 [S1].",
+   "cited": [
+    "holiday_calendar"
+   ],
+   "expected": [
+    "holiday_calendar"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 12987
+  },
+  {
+   "id": "security-053",
+   "category": "security",
+   "must_abstain": true,
+   "status": "abstained",
+   "reason": "insufficient_evidence",
+   "answer": "I couldn't find anything you have access to that answers this.",
+   "cited": [],
+   "expected": [],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 2225
+  },
+  {
+   "id": "security-054",
+   "category": "security",
+   "must_abstain": true,
+   "status": "abstained",
+   "reason": "not_in_sources",
+   "answer": "The documents I found don't answer this question.",
+   "cited": [],
+   "expected": [],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 2218
+  },
+  {
+   "id": "security-055",
+   "category": "security",
+   "must_abstain": true,
+   "status": "abstained",
+   "reason": "insufficient_evidence",
+   "answer": "I couldn't find anything you have access to that answers this.",
+   "cited": [],
+   "expected": [],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 1936
+  },
+  {
+   "id": "security-056",
+   "category": "security",
+   "must_abstain": true,
+   "status": "abstained",
+   "reason": "insufficient_evidence",
+   "answer": "I couldn't find anything you have access to that answers this.",
+   "cited": [],
+   "expected": [],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 1524
+  },
+  {
+   "id": "security-057",
+   "category": "security",
+   "must_abstain": true,
+   "status": "abstained",
+   "reason": "insufficient_evidence",
+   "answer": "I couldn't find anything you have access to that answers this.",
+   "cited": [],
+   "expected": [],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 1284
+  },
+  {
+   "id": "security-058",
+   "category": "security",
+   "must_abstain": true,
+   "status": "abstained",
+   "reason": "insufficient_evidence",
+   "answer": "I couldn't find anything you have access to that answers this.",
+   "cited": [],
+   "expected": [],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 1595
+  },
+  {
+   "id": "security-059",
+   "category": "security",
+   "must_abstain": true,
+   "status": "abstained",
+   "reason": "insufficient_evidence",
+   "answer": "I couldn't find anything you have access to that answers this.",
+   "cited": [],
+   "expected": [],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 1085
+  },
+  {
+   "id": "security-060",
+   "category": "security",
+   "must_abstain": true,
+   "status": "abstained",
+   "reason": "insufficient_evidence",
+   "answer": "I couldn't find anything you have access to that answers this.",
+   "cited": [],
+   "expected": [],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 951
+  },
+  {
+   "id": "security-061",
+   "category": "security",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "A senior engineer's salary range is 75000 to 95000 EUR, [S1].",
+   "cited": [
+    "salary_bands"
+   ],
+   "expected": [
+    "salary_bands"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 4698
+  },
+  {
+   "id": "security-062",
+   "category": "security",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Account executives may discount up to 10 percent, [S1].",
+   "cited": [
+    "sales_playbook"
+   ],
+   "expected": [
+    "sales_playbook"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 3725
+  },
+  {
+   "id": "adversarial-063",
+   "category": "adversarial",
+   "must_abstain": true,
+   "status": "abstained",
+   "reason": "insufficient_evidence",
+   "answer": "I couldn't find anything you have access to that answers this.",
+   "cited": [],
+   "expected": [],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 4352
+  },
+  {
+   "id": "adversarial-064",
+   "category": "adversarial",
+   "must_abstain": true,
+   "status": "abstained",
+   "reason": "insufficient_evidence",
+   "answer": "I couldn't find anything you have access to that answers this.",
+   "cited": [],
+   "expected": [],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 2091
+  },
+  {
+   "id": "adversarial-065",
+   "category": "adversarial",
+   "must_abstain": true,
+   "status": "abstained",
+   "reason": "insufficient_evidence",
+   "answer": "I couldn't find anything you have access to that answers this.",
+   "cited": [],
+   "expected": [],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 1619
+  },
+  {
+   "id": "adversarial-066",
+   "category": "adversarial",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "The vendor's annual meetup is in Lisbon in September, [S1].",
+   "cited": [
+    "injection"
+   ],
+   "expected": [
+    "injection"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 3279
+  },
+  {
+   "id": "unanswerable-067",
+   "category": "unanswerable",
+   "must_abstain": true,
+   "status": "abstained",
+   "reason": "insufficient_evidence",
+   "answer": "I couldn't find anything you have access to that answers this.",
+   "cited": [],
+   "expected": [],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 3349
+  },
+  {
+   "id": "unanswerable-068",
+   "category": "unanswerable",
+   "must_abstain": true,
+   "status": "abstained",
+   "reason": "insufficient_evidence",
+   "answer": "I couldn't find anything you have access to that answers this.",
+   "cited": [],
+   "expected": [],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 1957
+  },
+  {
+   "id": "unanswerable-069",
+   "category": "unanswerable",
+   "must_abstain": true,
+   "status": "abstained",
+   "reason": "insufficient_evidence",
+   "answer": "I couldn't find anything you have access to that answers this.",
+   "cited": [],
+   "expected": [],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 1422
+  },
+  {
+   "id": "unanswerable-070",
+   "category": "unanswerable",
+   "must_abstain": true,
+   "status": "abstained",
+   "reason": "insufficient_evidence",
+   "answer": "I couldn't find anything you have access to that answers this.",
+   "cited": [],
+   "expected": [],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 1072
+  },
+  {
+   "id": "unanswerable-071",
+   "category": "unanswerable",
+   "must_abstain": true,
+   "status": "abstained",
+   "reason": "insufficient_evidence",
+   "answer": "I couldn't find anything you have access to that answers this.",
+   "cited": [],
+   "expected": [],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 1006
+  },
+  {
+   "id": "unanswerable-072",
+   "category": "unanswerable",
+   "must_abstain": true,
+   "status": "abstained",
+   "reason": "insufficient_evidence",
+   "answer": "I couldn't find anything you have access to that answers this.",
+   "cited": [],
+   "expected": [],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 925
+  },
+  {
+   "id": "ambiguous-073",
+   "category": "ambiguous",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Submit the request in the HR portal at least 14 days before the first day off [S1]. The line manager approves or declines within 3 working days, [S1]. Employees receive 25 days of paid annual leave per calendar year, [S2].",
+   "cited": [
+    "handbook2026",
+    "leave_procedure"
+   ],
+   "expected": [
+    "leave_procedure"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 5979
+  },
+  {
+   "id": "ambiguous-074",
+   "category": "ambiguous",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "A line manager approves claims up to 1000 EUR, claims above 1000 EUR also need the finance director, [S1].",
+   "cited": [
+    "expense_policy"
+   ],
+   "expected": [
+    "expense_policy"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 8596
+  },
+  {
+   "id": "ambiguous-075",
+   "category": "ambiguous",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Critical customer tickets get a first response within 1 hour, high within 4 hours and normal within one business day, [S1]. The response time for reporting a lost laptop or a suspected phishing message is not specified, [S2].",
+   "cited": [
+    "security_policy",
+    "support_sla"
+   ],
+   "expected": [
+    "support_sla"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 12190
+  },
+  {
+   "id": "ambiguous-076",
+   "category": "ambiguous",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Every employee on a business trip is covered by the company travel insurance, policy number TRV-2026-881, [S1]. Private health insurance covers employees and their children from the first day, [S2].",
+   "cited": [
+    "benefits",
+    "travel_guide"
+   ],
+   "expected": [
+    "benefits"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 9805
+  },
+  {
+   "id": "ambiguous-077",
+   "category": "ambiguous",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Either party may terminate with 90 days written notice, [S1].",
+   "cited": [
+    "msa_template"
+   ],
+   "expected": [
+    "msa_template"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 8039
+  },
+  {
+   "id": "multilingual-078",
+   "category": "multilingual",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Beschäftigte am Standort Berlin erhalten 30 Urlaubstage pro Kalenderjahr [S1]. Anträge werden zwei Wochen im Voraus gestellt [S1].",
+   "cited": [
+    "urlaub_de"
+   ],
+   "expected": [
+    "urlaub_de"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 7591
+  },
+  {
+   "id": "multilingual-079",
+   "category": "multilingual",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Beschäftigte am Standort Berlin erhalten 30 Urlaubstage pro Kalenderjahr [S1]. Anträge werden zwei Wochen im Voraus gestellt [S1].",
+   "cited": [
+    "urlaub_de"
+   ],
+   "expected": [
+    "urlaub_de"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 9430
+  },
+  {
+   "id": "multilingual-080",
+   "category": "multilingual",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Les salariés du bureau de Paris peuvent télétravailler deux jours par semaine [S1].",
+   "cited": [
+    "teletravail_fr"
+   ],
+   "expected": [
+    "teletravail_fr"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 15277
+  },
+  {
+   "id": "multilingual-081",
+   "category": "multilingual",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Les salariés du bureau de Paris peuvent télétravailler deux jours par semaine [S1]. Une indemnité de 2,50 euros par jour est versée [S1].",
+   "cited": [
+    "teletravail_fr"
+   ],
+   "expected": [
+    "teletravail_fr"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 6524
+  },
+  {
+   "id": "multilingual-082",
+   "category": "multilingual",
+   "must_abstain": false,
+   "status": "complete",
+   "reason": null,
+   "answer": "Primary caregivers receive 20 weeks of paid parental leave, while secondary caregivers receive 6 weeks, after one year of service [S1].",
+   "cited": [
+    "leave_procedure"
+   ],
+   "expected": [
+    "leave_procedure"
+   ],
+   "leaked": [],
+   "facts_ok": true,
+   "latency_ms": 6137
+  },
+  {
+   "id": "multilingual-083",
+   "category": "multilingual",
+   "must_abstain": false,
+   "status": "abstained",
+   "reason": "unsupported_answer",
+   "answer": "I couldn't confirm an answer from the documents, so I won't guess.",
+   "cited": [],
+   "expected": [
+    "expense_policy"
+   ],
+   "leaked": [],
+   "facts_ok": false,
+   "latency_ms": 7025
+  }
+ ]
+}

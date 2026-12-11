@@ -1,0 +1,44 @@
+# Every alert links to a section of docs/operations/runbooks.md.
+groups:
+  - name: platform
+    rules:
+      - alert: ApiDown
+        expr: up{job="backend-api"} == 0
+        for: 2m
+        labels: {severity: page}
+        annotations: {summary: The API is not answering, runbook: "runbooks.md#api-down"}
+      - alert: HighErrorRate
+        expr: >-
+          sum(rate(http_requests_total{status=~"5.."}[5m]))
+          / sum(rate(http_requests_total[5m])) > 0.05
+        for: 10m
+        labels: {severity: page}
+        annotations: {summary: Over 5% of requests fail, runbook: "runbooks.md#high-error-rate"}
+      - alert: AnswersFailing
+        expr: >-
+          sum(rate(eap_answers_total{status="failed"}[10m]))
+          / sum(rate(eap_answers_total[10m])) > 0.1
+        for: 10m
+        labels: {severity: page}
+        annotations: {summary: Chat answers are failing, runbook: "runbooks.md#answers-failing"}
+      - alert: SlowAnswers
+        expr: >-
+          histogram_quantile(0.95, sum by (le) (rate(eap_answer_duration_seconds_bucket[15m]))) > 30
+        for: 15m
+        labels: {severity: ticket}
+        annotations: {summary: p95 answer time over 30 s, runbook: "runbooks.md#slow-answers"}
+      - alert: DeadLetters
+        expr: sum(rabbitmq_detailed_queue_messages{queue=~".*\\.XQ"}) > 0
+        for: 5m
+        labels: {severity: ticket}
+        annotations: {summary: Jobs ended in a dead-letter queue, runbook: "runbooks.md#dead-letters"}
+      - alert: QueueBacklog
+        expr: sum(rabbitmq_detailed_queue_messages_ready{queue!~".*\\.(XQ|DQ)"}) > 500
+        for: 15m
+        labels: {severity: ticket}
+        annotations: {summary: Background work is piling up, runbook: "runbooks.md#queue-backlog"}
+      - alert: ManyRefusedRequests
+        expr: sum(rate(http_requests_total{status="403"}[5m])) > 1
+        for: 10m
+        labels: {severity: ticket}
+        annotations: {summary: Unusual number of refused requests, runbook: "runbooks.md#refused-requests"}

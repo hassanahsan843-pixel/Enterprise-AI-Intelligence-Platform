@@ -1,0 +1,128 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: eap
+          POSTGRES_PASSWORD: eap_dev_password
+          POSTGRES_DB: eap
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U eap" --health-interval 5s --health-retries 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      - name: OCR engine, object storage and virus scanner for the tests
+        run: |
+          sudo apt-get update && sudo apt-get install -y tesseract-ocr
+          docker compose up -d --wait --wait-timeout 600 s3 clamav
+      - run: uv run pytest
+      - name: Release gates on the committed evaluation reports
+        run: uv run python ../evaluation/gates.py
+      - name: OpenAPI spec and ERD are up to date
+        run: |
+          uv run python -m app.cli.export_openapi ../docs/api/openapi.json
+          uv run python -m app.cli.export_erd ../docs/architecture/erd.md
+          git diff --exit-code ../docs
+
+  retrieval-quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - run: mkdir -p evaluation/reports && chmod 777 evaluation/reports
+      - run: >-
+          docker compose run --build -e EAP_EVAL=1 backend-tools
+          python -m pytest -p no:cacheprovider -s tests/integration/test_retrieval_eval.py
+
+  model-server:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/model-server
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      # Tests use a fake backend, so torch and the models are not installed.
+      - run: pip install fastapi pydantic prometheus-client httpx pytest ruff
+      - run: ruff check . && ruff format --check .
+      - run: pytest
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  browser-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      COMPOSE_FILE: docker-compose.yml:docker-compose.e2e.yml
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker compose up -d --build --wait --wait-timeout 900
+      - name: Create a throwaway tenant
+        run: |
+          echo "E2E_TENANT=e2e-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_ENV"
+          docker compose run --rm seed python -m app.cli.e2e_seed "e2e-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+      - run: docker compose run --rm --build e2e
+      - if: failure()
+        run: docker compose logs --tail 200 backend-api worker-ingestion
+
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker compose config --quiet
+
+  secrets-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

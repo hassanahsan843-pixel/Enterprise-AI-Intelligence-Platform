@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: backend-config}
+data:
+  EAP_ENVIRONMENT: prod
+  EAP_LOG_LEVEL: INFO
+  EAP_PUBLIC_URL: https://eap.example.com
+  EAP_REDIS_URL: redis://redis.data.svc:6379/0
+  EAP_S3_ENDPOINT_URL: https://s3.example.com
+  EAP_CLAMAV_HOST: clamav.data.svc
+  EAP_MODEL_SERVER_URL: http://model-server:8100
+  EAP_OLLAMA_URL: http://ollama.data.svc:11434
+  EAP_SMTP_HOST: smtp.example.com
+  EAP_SMTP_PORT: "587"

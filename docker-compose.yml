@@ -1,0 +1,312 @@
+# Local development stack. Credentials default to throwaway dev values; override in .env.
+# All published ports bind to 127.0.0.1 so nothing is reachable from the network.
+name: eap
+
+x-backend-env: &backend-env
+  EAP_ENVIRONMENT: ${EAP_ENVIRONMENT:-dev}
+  EAP_LOG_LEVEL: ${EAP_LOG_LEVEL:-INFO}
+  EAP_DATABASE_URL: postgresql+asyncpg://eap_app:${DB_APP_PASSWORD:-eap_app_dev_password}@postgres:5432/${POSTGRES_DB:-eap}
+  EAP_REDIS_URL: redis://redis:6379/0
+  EAP_RABBITMQ_URL: amqp://${RABBITMQ_USER:-eap}:${RABBITMQ_PASSWORD:-eap_dev_password}@rabbitmq:5672/
+  EAP_S3_ENDPOINT_URL: http://s3:8333
+  EAP_S3_ACCESS_KEY: ${S3_ACCESS_KEY:-eap_s3}
+  EAP_S3_SECRET_KEY: ${S3_SECRET_KEY:-eap_s3_dev_password}
+  EAP_SECRET_KEY: ${SECRET_KEY:-dev-only-secret-key-change-me-0123456789}
+  EAP_PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3000}
+  EAP_SMTP_HOST: mailpit
+  EAP_SMTP_PORT: 1025
+  EAP_CLAMAV_HOST: clamav
+  EAP_MODEL_SERVER_URL: http://model-server:8100
+  EAP_RERANKER: ${RERANKER:-off}
+  # Ollama runs on the host. Cloud providers are used only when a key is set.
+  EAP_OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+  EAP_OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  EAP_ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  # Sign-in through the local Keycloak (docker compose --profile sso up).
+  EAP_OIDC_PROVIDERS: >-
+    {"acme-keycloak": {"tenant_slug": "acme", "client_id": "eap",
+    "client_secret": "eap-dev-oidc-secret",
+    "issuer": "http://localhost:${KEYCLOAK_PORT:-8180}/realms/acme",
+    "discovery_url": "http://keycloak:8080/realms/acme/.well-known/openid-configuration"}}
+
+# Privileged connection settings. Never given to the API or workers.
+x-db-passwords: &db-passwords
+  EAP_DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:-eap_owner_dev_password}
+  EAP_DB_APP_PASSWORD: ${DB_APP_PASSWORD:-eap_app_dev_password}
+  EAP_DB_PLATFORM_PASSWORD: ${DB_PLATFORM_PASSWORD:-eap_platform_dev_password}
+
+x-superuser-url: &superuser-url postgresql://${POSTGRES_USER:-eap}:${POSTGRES_PASSWORD:-eap_dev_password}@postgres:5432/${POSTGRES_DB:-eap}
+x-owner-url: &owner-url postgresql+asyncpg://eap_owner:${DB_OWNER_PASSWORD:-eap_owner_dev_password}@postgres:5432/${POSTGRES_DB:-eap}
+x-platform-url: &platform-url postgresql+asyncpg://eap_platform_admin:${DB_PLATFORM_PASSWORD:-eap_platform_dev_password}@postgres:5432/${POSTGRES_DB:-eap}
+
+x-backend: &backend
+  image: eap-backend:dev
+  pull_policy: never # built locally by backend-api
+  environment: *backend-env
+  restart: unless-stopped
+
+x-worker: &worker
+  <<: *backend
+  depends_on:
+    rabbitmq:
+      condition: service_healthy
+    backend-api:
+      condition: service_healthy
+  healthcheck:
+    test: ["CMD", "python", "-c", "import sys; sys.exit(b'dramatiq' not in open('/proc/1/cmdline','rb').read())"]
+    interval: 15s
+    timeout: 5s
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-eap}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-eap_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-eap}
+    ports: ["127.0.0.1:${POSTGRES_PORT:-5432}:5432"]
+    volumes: ["postgres-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  db-init:
+    <<: *backend
+    restart: "no"
+    command: ["python", "-m", "app.db.bootstrap"]
+    environment:
+      <<: *db-passwords
+      EAP_BOOTSTRAP_DATABASE_URL: *superuser-url
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  migrate:
+    <<: *backend
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      EAP_MIGRATION_DATABASE_URL: *owner-url
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    profiles: ["sso"]
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-eap_dev_password}
+      KC_HOSTNAME: http://localhost:${KEYCLOAK_PORT:-8180}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+    volumes:
+      - ./infra/keycloak:/opt/keycloak/data/import:ro
+    ports:
+      - "127.0.0.1:${KEYCLOAK_PORT:-8180}:8080"
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports: ["127.0.0.1:${REDIS_PORT:-6379}:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    restart: unless-stopped
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-eap}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-eap_dev_password}
+    ports:
+      - "127.0.0.1:${RABBITMQ_PORT:-5672}:5672"
+      - "127.0.0.1:${RABBITMQ_UI_PORT:-15672}:15672"
+    volumes: ["rabbitmq-data:/var/lib/rabbitmq"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+
+  s3:
+    image: chrislusf/seaweedfs:4.57
+    restart: unless-stopped
+    command: ["server", "-dir=/data", "-s3", "-ip.bind=0.0.0.0"]
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-eap_s3}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-eap_s3_dev_password}
+    ports: ["127.0.0.1:${S3_PORT:-8333}:8333"]
+    volumes: ["s3-data:/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8333/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+
+  s3-init:
+    <<: *backend
+    restart: "no"
+    command: ["python", "-m", "app.cli.init_storage"]
+    depends_on:
+      s3:
+        condition: service_healthy
+
+  clamav:
+    image: clamav/clamav:1.4
+    restart: unless-stopped
+    volumes: ["clamav-data:/var/lib/clamav"]
+    ports: ["127.0.0.1:${CLAMAV_PORT:-3310}:3310"]
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 180s
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    restart: unless-stopped
+    ports: ["127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"]
+
+  model-server:
+    build:
+      context: ./services/model-server
+      target: runtime
+    image: eap-model-server:dev
+    restart: unless-stopped
+    ports: ["127.0.0.1:${MODEL_SERVER_PORT:-8100}:8100"]
+    volumes: ["hf-cache:/hf-cache"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8100/healthz', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  backend-api:
+    <<: *backend
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    build:
+      context: ./backend
+      target: runtime
+    ports: ["127.0.0.1:${BACKEND_PORT:-8000}:8000"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      s3-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/readyz', timeout=5)"]
+      interval: 10s
+      timeout: 8s
+      retries: 12
+      start_period: 15s
+
+  worker-ingestion:
+    <<: *worker
+    command: ["dramatiq", "app.workers.ingestion", "--processes", "1", "--threads", "4"]
+
+  # Moves committed events from the database to RabbitMQ.
+  outbox-relay:
+    <<: *worker
+    command: ["python", "-m", "app.workers.relay"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import sys; sys.exit(b'relay' not in open('/proc/1/cmdline','rb').read())"]
+      interval: 15s
+      timeout: 5s
+
+  worker-default:
+    <<: *worker
+    command: ["dramatiq", "app.workers.default", "--processes", "1", "--threads", "4"]
+
+  frontend:
+    build:
+      context: ./frontend
+      target: runtime
+    image: eap-frontend:dev
+    restart: unless-stopped
+    ports: ["127.0.0.1:${FRONTEND_PORT:-3000}:3000"]
+    depends_on:
+      backend-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/chat"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  # Tooling containers, started only by "run" (profile "tools").
+  backend-tools:
+    profiles: ["tools"]
+    build:
+      context: ./backend
+      target: dev
+    image: eap-backend-tools:dev
+    environment:
+      <<: *db-passwords
+      EAP_BOOTSTRAP_DATABASE_URL: *superuser-url
+      EAP_REDIS_URL: redis://redis:6379/15 # a separate database: tests flush it
+      EAP_S3_ENDPOINT_URL: http://s3:8333
+      EAP_S3_ACCESS_KEY: ${S3_ACCESS_KEY:-eap_s3}
+      EAP_S3_SECRET_KEY: ${S3_SECRET_KEY:-eap_s3_dev_password}
+      EAP_CLAMAV_HOST: clamav
+      EAP_MODEL_SERVER_URL: http://model-server:8100
+      EAP_EVAL_DIR: /evaluation
+      EAP_OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["./evaluation:/evaluation"]
+    depends_on:
+      model-server:
+        condition: service_healthy
+      s3:
+        condition: service_healthy
+      clamav:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+  seed:
+    <<: *backend
+    profiles: ["tools"]
+    restart: "no"
+    command: ["python", "-m", "app.cli.seed"]
+    environment:
+      EAP_PLATFORM_DATABASE_URL: *platform-url
+      EAP_SEED_PASSWORD: ${SEED_PASSWORD:-demo-Passw0rd-2026}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+  model-server-tools:
+    profiles: ["tools"]
+    build:
+      context: ./services/model-server
+      target: dev
+    image: eap-model-server-tools:dev
+  frontend-tools:
+    profiles: ["tools"]
+    build:
+      context: ./frontend
+      target: build
+    image: eap-frontend-tools:dev
+
+volumes:
+  postgres-data:
+  rabbitmq-data:
+  s3-data:
+  clamav-data:
+  hf-cache:

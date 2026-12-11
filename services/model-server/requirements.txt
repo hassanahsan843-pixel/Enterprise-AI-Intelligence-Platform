@@ -1,0 +1,6 @@
+# torch is installed separately from the CPU wheel index (see Dockerfile).
+fastapi>=0.115
+uvicorn[standard]>=0.34
+pydantic>=2.10
+prometheus-client>=0.21
+sentence-transformers>=5,<6

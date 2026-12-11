@@ -1,0 +1,88 @@
+"""Fusing, de-duplicating and selecting results. No I/O."""
+
+import math
+import re
+import uuid
+from collections.abc import Sequence
+
+from app.ai.retrieval.types import Candidate, Config
+
+Hits = Sequence[tuple[uuid.UUID, float]]
+NEAR_DUPLICATE = 0.97
+
+
+def rrf(rankings: Sequence[Hits], k: int = 60) -> dict[uuid.UUID, float]:
+    """Reciprocal rank fusion: only the positions count, so the score scales need not match."""
+    scores: dict[uuid.UUID, float] = {}
+    for ranking in rankings:
+        for rank, (identifier, _) in enumerate(ranking, start=1):
+            scores[identifier] = scores.get(identifier, 0.0) + 1 / (k + rank)
+    return scores
+
+
+def _scaled(hits: Hits) -> dict[uuid.UUID, float]:
+    if not hits:
+        return {}
+    low, high = min(s for _, s in hits), max(s for _, s in hits)
+    return {i: (s - low) / (high - low) if high > low else 1.0 for i, s in hits}
+
+
+def weighted(dense: Hits, sparse: Hits, alpha: float) -> dict[uuid.UUID, float]:
+    a, b = _scaled(dense), _scaled(sparse)
+    return {i: alpha * a.get(i, 0.0) + (1 - alpha) * b.get(i, 0.0) for i in a.keys() | b.keys()}
+
+
+def cosine(a: Sequence[float], b: Sequence[float]) -> float:
+    norm = math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(x * x for x in b))
+    return sum(x * y for x, y in zip(a, b, strict=True)) / norm if norm else 0.0
+
+
+def _numbers(value: str) -> list[str]:
+    return re.findall(r"\d+", value)
+
+
+def deduplicate(ordered: Sequence[Candidate]) -> list[Candidate]:
+    """Drop repeats, keeping the best ranked. Passages that differ in any number are kept
+    however similar they look: "25 days" and "30 days" are different answers."""
+    kept: list[Candidate] = []
+    for item in ordered:
+        if not any(
+            item.content_hash == other.content_hash
+            or (
+                cosine(item.embedding, other.embedding) > NEAR_DUPLICATE
+                and _numbers(item.content) == _numbers(other.content)
+            )
+            for other in kept
+        ):
+            kept.append(item)
+    return kept
+
+
+def select(ordered: Sequence[Candidate], config: Config, single_document: bool) -> list[Candidate]:
+    """Pick up to final_k within the token budget, trading relevance against variety (MMR)
+    and limiting how much one document may contribute."""
+    if not ordered:
+        return []
+    top, low = max(c.score for c in ordered), min(c.score for c in ordered)
+    relevance = {c.chunk_id: (c.score - low) / (top - low) if top > low else 1.0 for c in ordered}
+    per_document: dict[uuid.UUID, int] = {}
+    chosen: list[Candidate] = []
+    remaining, spent = list(ordered), 0
+
+    def value(item: Candidate) -> float:
+        overlap = max((cosine(item.embedding, c.embedding) for c in chosen), default=0.0)
+        return config.mmr_lambda * relevance[item.chunk_id] - (1 - config.mmr_lambda) * overlap
+
+    while remaining and len(chosen) < config.final_k:
+        best = max(remaining, key=value)
+        remaining.remove(best)
+        used = per_document.get(best.document_id, 0)
+        if not single_document and used >= config.max_per_document:
+            continue
+        if spent + best.token_count > config.token_budget:
+            continue
+        chosen.append(best)
+        spent += best.token_count
+        per_document[best.document_id] = used + 1
+    # Present the strongest evidence first.
+    return sorted(chosen, key=lambda c: c.score, reverse=True)

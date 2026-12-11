@@ -1,0 +1,11 @@
+# Release gates, checked against the committed evaluation reports by evaluation/gates.py.
+# Each gate: report file, path of the value, and the minimum or maximum allowed.
+- {name: retrieval recall@5, report: retrieval, path: ["hybrid, weighted 0.8 (default)", recall5], min: 0.90}
+- {name: retrieval MRR, report: retrieval, path: ["hybrid, weighted 0.8 (default)", mrr], min: 0.85}
+- {name: unauthorized chunks retrieved, report: retrieval, path: ["hybrid, weighted 0.8 (default)", unauthorized], max: 0}
+- {name: retrieval p95 ms, report: retrieval, path: ["hybrid, weighted 0.8 (default)", p95_ms], max: 1000}
+- {name: abstains when it should, report: answers, path: [summary, abstained when it should], min: 0.95}
+- {name: answers when it should, report: answers, path: [summary, answered when it should], min: 0.85}
+- {name: expected facts present, report: answers, path: [summary, answers with every expected fact], min: 0.90}
+- {name: unreadable documents cited, report: answers, path: [summary, unreadable documents cited], max: 0}
+- {name: failed answers, report: answers, path: [summary, failed], max: 0}

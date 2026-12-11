@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+# Node
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+# Secrets and local data
+.env
+.env.*
+!.env.example
+data/
+hf-cache/
+*.pt
+*.safetensors
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+test-results/

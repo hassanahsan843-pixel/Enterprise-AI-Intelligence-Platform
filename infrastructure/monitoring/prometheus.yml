@@ -1,0 +1,23 @@
+global:
+  scrape_interval: 15s
+
+rule_files: [alerts.yml]
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
+scrape_configs:
+  - job_name: backend-api
+    static_configs: [{targets: ["backend-api:8000"]}]
+  - job_name: model-server
+    static_configs: [{targets: ["model-server:8100"]}]
+  - job_name: rabbitmq
+    static_configs: [{targets: ["rabbitmq:15692"]}]
+  # Per-queue series, needed for the dead-letter alert.
+  - job_name: rabbitmq-queues
+    metrics_path: /metrics/detailed
+    params:
+      family: [queue_coarse_metrics]
+    static_configs: [{targets: ["rabbitmq:15692"]}]
