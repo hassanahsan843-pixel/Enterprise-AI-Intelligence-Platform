@@ -22,6 +22,7 @@ import { EmptyState, Notice, PageHeader, Panel, Skeleton, StatusBadge } from "@/
 import { ease } from "@/components/ui/motion";
 import { apiFetch } from "@/lib/api";
 import { useCan } from "@/lib/permissions";
+import { LiquidButton } from "@/components/ui/liquid";
 
 const runSchema = z.object({
   id: z.string(),
@@ -240,10 +241,10 @@ export default function Page() {
             <input type="checkbox" name="external" className="size-4 accent-[var(--primary)]" />
             For sharing outside the company (needs approval)
           </label>
-          <motion.button whileTap={{ scale: 0.96 }} className="btn-primary">
+          <LiquidButton>
             <Play className="size-4" aria-hidden />
             Start
-          </motion.button>
+          </LiquidButton>
         </form>
       </Panel>
 

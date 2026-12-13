@@ -9,6 +9,7 @@ import { z } from "zod";
 import { EmptyState, PageHeader, Skeleton } from "@/components/ui/kit";
 import { ease } from "@/components/ui/motion";
 import { apiFetch } from "@/lib/api";
+import { LiquidButton } from "@/components/ui/liquid";
 
 const resultsSchema = z.object({
   items: z.array(
@@ -76,9 +77,9 @@ export default function Page() {
           placeholder="Search the documents you can read"
           className="min-w-0 flex-1 bg-transparent px-2 py-2.5 text-sm outline-none placeholder:text-muted/70"
         />
-        <motion.button whileTap={{ scale: 0.95 }} disabled={search.isPending} className="btn-primary">
+        <LiquidButton disabled={search.isPending}>
           Search
-        </motion.button>
+        </LiquidButton>
       </form>
 
       <div aria-live="polite" className="space-y-3 text-sm">

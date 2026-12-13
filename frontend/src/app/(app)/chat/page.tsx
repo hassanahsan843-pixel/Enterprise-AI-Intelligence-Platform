@@ -20,6 +20,7 @@ import { Avatar, Bubble, messageSchema } from "@/components/chat/message";
 import { BlurText, TypingDots, ease } from "@/components/ui/motion";
 import { apiFetch } from "@/lib/api";
 import { streamAnswer } from "@/lib/chat-stream";
+import { LiquidButton } from "@/components/ui/liquid";
 
 const conversationSchema = z.object({ id: z.string(), title: z.string() });
 const conversationsSchema = z.object({ items: z.array(conversationSchema) });
@@ -296,10 +297,10 @@ export default function Page() {
                 Stop
               </motion.button>
             ) : (
-              <motion.button whileTap={{ scale: 0.92 }} disabled={!input.trim()} className="btn-primary">
+              <LiquidButton disabled={!input.trim()}>
                 Send
                 <ArrowUp className="size-4" aria-hidden />
-              </motion.button>
+              </LiquidButton>
             )}
           </form>
           <p className="mt-2 text-center text-xs text-muted">

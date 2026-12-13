@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import type { LucideIcon } from "lucide-react";
 import { AlertTriangle, CheckCircle2, Info } from "lucide-react";
+import { useLiquid } from "./liquid";
 import type { ReactNode } from "react";
 
 import { BlurText, ease } from "./motion";
@@ -168,8 +169,10 @@ export function Panel({
   children: ReactNode;
   className?: string;
 }) {
+  const liquid = useLiquid({ strength: 14 });
   return (
-    <section className={`card p-5 md:p-6 ${className}`}>
+    <section {...liquid.handlers} className={`card liquid p-5 md:p-6 ${className}`}>
+      {liquid.layer}
       {title && (
         <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold tracking-tight">
           {Icon && <Icon className="size-4 text-accent" aria-hidden />}

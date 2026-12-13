@@ -10,6 +10,7 @@ import { z } from "zod";
 import { AuthFrame } from "@/components/layout/auth-frame";
 import { apiFetch } from "@/lib/api";
 import { enrollSchema, loginSchema } from "@/lib/session";
+import { LiquidButton } from "@/components/ui/liquid";
 
 type Step = "password" | "verify" | "enroll";
 type Enrollment = z.infer<typeof enrollSchema>;
@@ -122,11 +123,11 @@ export function LoginForm() {
                 Password
                 <input name="password" type="password" required autoComplete="current-password" placeholder="••••••••••••" className={input} />
               </label>
-              <motion.button whileTap={{ scale: 0.98 }} disabled={busy} className={button}>
+              <LiquidButton disabled={busy} className="w-full py-3">
                 {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
                 Sign in
                 {!busy && <ArrowRight className="size-4" aria-hidden />}
-              </motion.button>
+              </LiquidButton>
               <div className="flex items-center gap-3 text-xs text-muted">
                 <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
               </div>

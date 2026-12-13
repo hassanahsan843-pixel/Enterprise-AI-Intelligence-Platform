@@ -10,6 +10,7 @@ import { EmptyState, Notice, PageHeader, Panel, Skeleton, StatusBadge } from "@/
 import { item, Stagger } from "@/components/ui/motion";
 import { apiFetch } from "@/lib/api";
 import { fetchMe } from "@/lib/session";
+import { LiquidButton } from "@/components/ui/liquid";
 
 const documentsSchema = z.object({
   items: z.array(
@@ -131,10 +132,10 @@ export default function Page() {
                 <input name="everyone" type="checkbox" className="size-4 accent-[var(--primary)]" />
                 Everyone in the company can read it
               </label>
-              <motion.button whileTap={{ scale: 0.96 }} disabled={busy} className="btn-primary">
+              <LiquidButton disabled={busy}>
                 <UploadCloud className="size-4" aria-hidden />
                 Upload
-              </motion.button>
+              </LiquidButton>
             </div>
           </form>
         </Panel>

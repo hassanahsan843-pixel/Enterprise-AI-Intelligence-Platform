@@ -158,6 +158,57 @@ body {
     @apply text-muted underline-offset-4 transition hover:text-foreground hover:underline;
   }
 
+  /* Liquid hover (components/ui/liquid.tsx). The sheen sits under the content, inside the
+     element's own stacking context, and only it is distorted. */
+  .liquid {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    --lx: 50%;
+    --ly: 50%;
+  }
+  .liquid-sheen,
+  .liquid-glow {
+    position: absolute;
+    pointer-events: none;
+    z-index: -1;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+  }
+  .liquid-sheen {
+    inset: -15%;
+    background:
+      radial-gradient(260px circle at var(--lx) var(--ly), rgb(124 92 255 / 0.32), transparent 62%),
+      radial-gradient(200px circle at calc(var(--lx) + 70px) calc(var(--ly) - 50px), rgb(34 211 238 / 0.22), transparent 60%),
+      repeating-radial-gradient(circle at var(--lx) var(--ly), rgb(255 255 255 / 0.07) 0 1.5px, transparent 2px 15px);
+  }
+  .liquid-glow {
+    inset: 0;
+    background: radial-gradient(140px circle at var(--lx) var(--ly), rgb(255 255 255 / 0.1), transparent 70%);
+    mix-blend-mode: screen;
+  }
+  .liquid:hover > .liquid-sheen,
+  .liquid:hover > .liquid-glow {
+    opacity: 1;
+  }
+  .btn-primary.liquid > .liquid-sheen {
+    background:
+      radial-gradient(120px circle at var(--lx) var(--ly), rgb(255 255 255 / 0.3), transparent 65%),
+      repeating-radial-gradient(circle at var(--lx) var(--ly), rgb(255 255 255 / 0.14) 0 1.5px, transparent 2px 11px);
+    z-index: 0;
+  }
+  .liquid-ripple {
+    position: absolute;
+    z-index: 0;
+    width: 12px;
+    height: 12px;
+    margin: -6px 0 0 -6px;
+    border-radius: 9999px;
+    border: 1.5px solid rgb(255 255 255 / 0.55);
+    pointer-events: none;
+    animation: liquid-ripple 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+  }
+
   /* A sideways-scrolling box for wide tables. Paint containment keeps Chrome on phones
      from widening the whole page to the table's width. */
   .table-wrap {
@@ -226,6 +277,11 @@ body {
     background: var(--accent);
     animation: blink 1s steps(2) infinite;
   }
+}
+
+@keyframes liquid-ripple {
+  from { transform: scale(0); opacity: 0.9; }
+  to { transform: scale(26); opacity: 0; }
 }
 
 @keyframes gradient-pan {

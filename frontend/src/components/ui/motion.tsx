@@ -4,14 +4,14 @@ import {
   animate,
   motion,
   useInView,
-  useMotionTemplate,
-  useMotionValue,
   useScroll,
   useSpring,
   type HTMLMotionProps,
   type Variants,
 } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+
+import { useLiquid } from "./liquid";
 
 export const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -132,28 +132,10 @@ export function SpotlightCard({
   className = "",
   ...rest
 }: { children: ReactNode; className?: string } & HTMLMotionProps<"div">) {
-  const x = useMotionValue(-200);
-  const y = useMotionValue(-200);
-  const background = useMotionTemplate`radial-gradient(420px circle at ${x}px ${y}px, rgb(124 92 255 / 0.14), transparent 65%)`;
+  const liquid = useLiquid();
   return (
-    <motion.div
-      onPointerMove={(event) => {
-        const box = event.currentTarget.getBoundingClientRect();
-        x.set(event.clientX - box.left);
-        y.set(event.clientY - box.top);
-      }}
-      onPointerLeave={() => {
-        x.set(-200);
-        y.set(-200);
-      }}
-      className={`card group relative overflow-hidden ${className}`}
-      {...rest}
-    >
-      <motion.div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-        style={{ background }}
-      />
+    <motion.div {...rest} {...liquid.handlers} className={`card liquid ${className}`}>
+      {liquid.layer}
       <div className="relative">{children}</div>
     </motion.div>
   );

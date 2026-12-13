@@ -34,6 +34,10 @@
 - New interface: dark "ink and aurora" design system, animated sign-in, page and list
   transitions, scroll reveals, animated dashboard figures, mobile navigation drawer
   (Motion, Lucide icons, Geist font). Respects the system's reduced-motion setting.
+- Interactive WebGL2 water surface behind every page (GPU wave simulation stirred by the
+  pointer, clicks and raindrops; refraction, caustics, highlights) and a liquid hover on
+  cards, panels and main buttons (SVG turbulence, pointer sheen, press ripples). No new
+  dependencies; falls back to the CSS background without WebGL2 or with reduced motion.
 - Demo script and list of limitations.
 
 ### Fixed

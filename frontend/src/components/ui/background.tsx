@@ -1,5 +1,8 @@
-/** The animated aurora behind every page: drifting colour fields, a faint grid and grain.
- * Pure CSS so it costs nothing on the main thread, and it stops when motion is reduced. */
+import { WaterSurface } from "./water";
+
+/** The background behind every page: an interactive WebGL water surface over drifting colour
+ * fields, a faint grid and grain. Without WebGL2, or with reduced motion, the CSS aurora alone
+ * shows. */
 export function Aurora({ intense = false }: { intense?: boolean }) {
   const opacity = intense ? "opacity-70" : "opacity-40";
   return (
@@ -28,7 +31,8 @@ export function Aurora({ intense = false }: { intense?: boolean }) {
           }}
         />
       </div>
-      <div className="grid-bg absolute inset-0" />
+      <WaterSurface intensity={intense ? 1 : 0.6} />
+      <div className="grid-bg absolute inset-0 opacity-60" />
       <div
         className="absolute inset-0 opacity-[0.035] mix-blend-overlay"
         style={{
