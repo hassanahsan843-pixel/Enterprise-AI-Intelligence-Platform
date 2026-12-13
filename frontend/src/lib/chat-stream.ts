@@ -2,6 +2,32 @@ import { ApiError } from "@/lib/api";
 
 type Data = Record<string, unknown>;
 
+/** One server-sent event block, following the EventSource rules: "field: value" or
+ * "field:value", repeated data lines joined by newlines, lines starting with ":" ignored.
+ * Returns null for comments and for data that is not a JSON object. */
+export function parseEvent(block: string): { name: string; data: Data; id?: string } | null {
+  let name = "";
+  let id: string | undefined;
+  const data: string[] = [];
+  for (const line of block.split("\n")) {
+    if (!line || line.startsWith(":")) continue;
+    const at = line.indexOf(":");
+    const field = at === -1 ? line : line.slice(0, at);
+    const value = at === -1 ? "" : line.slice(at + 1).replace(/^ /, "");
+    if (field === "event") name = value;
+    else if (field === "data") data.push(value);
+    else if (field === "id") id = value;
+  }
+  if (!name) return null;
+  try {
+    const parsed: unknown = JSON.parse(data.join("\n") || "{}");
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    return { name, data: parsed as Data, id };
+  } catch {
+    return null;
+  }
+}
+
 /** Send a question and report the server's events. Reconnects once if the connection drops;
  * the answer keeps generating on the server and is not asked for again. */
 export async function streamAnswer(
@@ -25,20 +51,14 @@ export async function streamAnswer(
     for (;;) {
       const { value, done } = await reader.read();
       if (done) return;
-      buffer += value;
+      buffer += value.replace(/\r\n?/g, "\n");
       const blocks = buffer.split("\n\n");
       buffer = blocks.pop() ?? "";
       for (const block of blocks) {
-        const fields = new Map(
-          block.split("\n").map((line) => {
-            const at = line.indexOf(": ");
-            return [line.slice(0, at), line.slice(at + 2)] as const;
-          }),
-        );
-        const name = fields.get("event");
-        if (!name) continue; // keep-alive comment
-        const data = JSON.parse(fields.get("data") ?? "{}") as Data;
-        lastId = fields.get("id") ?? lastId;
+        const event = parseEvent(block);
+        if (!event) continue; // keep-alive comment or an event we cannot read
+        const { name, data } = event;
+        lastId = event.id ?? lastId;
         if (name === "answer_start") messageId = String(data.message_id);
         if (name === "answer_complete" || name === "error") finished = true;
         onEvent(name, data);

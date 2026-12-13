@@ -1,9 +1,12 @@
 "use client";
 
+import { motion } from "motion/react";
+import { AlertTriangle, BookOpen, Bot, ChevronRight, ThumbsDown, ThumbsUp } from "lucide-react";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 
+import { ease } from "@/components/ui/motion";
 import { apiFetch } from "@/lib/api";
 
 const citationSchema = z.object({
@@ -39,15 +42,20 @@ function Passage({ documentId, page }: { documentId: string; page: number }) {
     gcTime: 0,
   });
   return (
-    <div className="mt-1">
-      <button type="button" onClick={() => setOpen(!open)} className="underline">
+    <div className="mt-2">
+      <button type="button" onClick={() => setOpen(!open)} className="link inline-flex items-center gap-1 text-xs">
+        <BookOpen className="size-3.5" aria-hidden />
         {open ? "Hide page" : "View page"}
       </button>
-      {open && preview.error && <p className="text-red-600">You can no longer open this.</p>}
+      {open && preview.error && <p className="mt-1 text-danger">You can no longer open this.</p>}
       {open && preview.data && (
-        <p className="mt-1 max-h-60 overflow-y-auto whitespace-pre-wrap rounded-md border border-border p-2">
+        <motion.p
+          initial={{ opacity: 0, height: 0 }}
+          animate={{ opacity: 1, height: "auto" }}
+          className="mt-2 max-h-60 overflow-y-auto rounded-xl border border-border bg-black/20 p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-muted"
+        >
           {preview.data.text}
-        </p>
+        </motion.p>
       )}
     </div>
   );
@@ -65,49 +73,95 @@ function Rating({ messageId }: { messageId: string }) {
     setSent(rating);
   }
   return (
-    <p className="flex gap-3 text-xs text-muted">
-      {(["up", "down"] as const).map((rating) => (
-        <button
-          key={rating}
-          type="button"
-          aria-pressed={sent === rating}
-          onClick={() => void rate(rating)}
-          className="underline aria-pressed:font-semibold"
-        >
-          {rating === "up" ? "Helpful" : "Not helpful"}
-        </button>
-      ))}
+    <p className="flex gap-1 text-xs text-muted">
+      {(["up", "down"] as const).map((rating) => {
+        const Icon = rating === "up" ? ThumbsUp : ThumbsDown;
+        return (
+          <motion.button
+            key={rating}
+            type="button"
+            whileTap={{ scale: 0.85 }}
+            aria-pressed={sent === rating}
+            onClick={() => void rate(rating)}
+            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 transition hover:bg-white/5 hover:text-foreground aria-pressed:bg-primary/15 aria-pressed:font-semibold aria-pressed:text-foreground"
+          >
+            <Icon className="size-3.5" aria-hidden />
+            {rating === "up" ? "Helpful" : "Not helpful"}
+          </motion.button>
+        );
+      })}
     </p>
+  );
+}
+
+export function Avatar() {
+  return (
+    <span
+      aria-hidden
+      className="grid size-8 shrink-0 place-items-center rounded-xl text-white"
+      style={{ background: "var(--brand)", boxShadow: "0 0 20px -4px rgb(124 92 255 / 0.8)" }}
+    >
+      <Bot className="size-4" />
+    </span>
   );
 }
 
 export function Bubble({ message }: { message: Message }) {
   const mine = message.role === "user";
+  if (mine) {
+    return (
+      <motion.article
+        initial={{ opacity: 0, y: 10, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.35, ease }}
+        className="ml-auto max-w-[85%] rounded-2xl rounded-br-md px-4 py-2.5 text-white shadow-lg"
+        style={{ background: "linear-gradient(135deg, rgb(124 92 255 / 0.9), rgb(79 140 255 / 0.85))" }}
+      >
+        <p className="whitespace-pre-wrap">{message.content}</p>
+      </motion.article>
+    );
+  }
   return (
-    <article className={mine ? "ml-12 rounded-md bg-border px-3 py-2" : "space-y-2 px-1"}>
-      <p className="whitespace-pre-wrap">{message.content}</p>
-      {message.confidence === "partial" && (
-        <p className="text-xs text-muted">Parts that could not be verified were left out.</p>
-      )}
-      {message.status === "failed" && <p className="text-xs text-red-600">This answer failed.</p>}
-      {message.citations.length > 0 && (
-        <ul className="space-y-1 border-l-2 border-border pl-3 text-xs">
-          {message.citations.map((citation) => (
-            <li key={citation.marker}>
-              <details>
-                <summary>
-                  [{citation.marker}] {citation.title}
-                  {citation.page ? `, page ${citation.page}` : ""}
-                  {citation.section.length ? ` · ${citation.section.join(" › ")}` : ""}
-                </summary>
-                <q className="text-muted">{citation.quote}</q>
-                <Passage documentId={citation.document_id} page={citation.page ?? 1} />
-              </details>
-            </li>
-          ))}
-        </ul>
-      )}
-      {!mine && <Rating messageId={message.id} />}
-    </article>
+    <motion.article
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4, ease }}
+      className="flex gap-3"
+    >
+      <Avatar />
+      <div className="min-w-0 flex-1 space-y-3">
+        <div className="card rounded-2xl rounded-tl-md px-4 py-3">
+          <p className="leading-relaxed whitespace-pre-wrap">{message.content}</p>
+          {message.confidence === "partial" && (
+            <p className="mt-2 flex items-center gap-1.5 text-xs text-warning">
+              <AlertTriangle className="size-3.5" aria-hidden />
+              Parts that could not be verified were left out.
+            </p>
+          )}
+          {message.status === "failed" && <p className="mt-2 text-xs text-danger">This answer failed.</p>}
+        </div>
+        {message.citations.length > 0 && (
+          <ul className="space-y-1.5 text-xs">
+            {message.citations.map((citation) => (
+              <li key={citation.marker}>
+                <details className="group rounded-xl border border-border bg-white/[0.02] px-3 py-2 transition open:bg-white/[0.04]">
+                  <summary className="flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
+                    <ChevronRight className="size-3.5 shrink-0 text-muted transition-transform group-open:rotate-90" aria-hidden />
+                    <span className="min-w-0 truncate">
+                      [{citation.marker}] {citation.title}
+                      {citation.page ? `, page ${citation.page}` : ""}
+                      {citation.section.length ? ` · ${citation.section.join(" › ")}` : ""}
+                    </span>
+                  </summary>
+                  <q className="mt-2 block border-l-2 border-primary/60 pl-3 text-muted italic">{citation.quote}</q>
+                  <Passage documentId={citation.document_id} page={citation.page ?? 1} />
+                </details>
+              </li>
+            ))}
+          </ul>
+        )}
+        <Rating messageId={message.id} />
+      </div>
+    </motion.article>
   );
 }

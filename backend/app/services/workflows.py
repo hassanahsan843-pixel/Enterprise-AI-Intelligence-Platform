@@ -39,15 +39,25 @@ class _Input(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-class CompareInput(_Input):
+class _Documents(_Input):
+    document_ids: list[UUID]
+
+    @model_validator(mode="after")
+    def ids_are_distinct(self) -> "_Documents":
+        if len(set(self.document_ids)) != len(self.document_ids):
+            raise ValueError("Each document may be chosen once")
+        return self
+
+
+class CompareInput(_Documents):
     document_ids: list[UUID] = Field(min_length=2, max_length=2)
 
 
-class DocumentsInput(_Input):
+class DocumentsInput(_Documents):
     document_ids: list[UUID] = Field(min_length=1, max_length=MAX_DOCUMENTS)
 
 
-class ContradictionInput(_Input):
+class ContradictionInput(_Documents):
     document_ids: list[UUID] = Field(min_length=2, max_length=MAX_DOCUMENTS)
 
 
@@ -385,7 +395,12 @@ def _sources(result: dict[str, Any]) -> list[str]:
 
 def _cell(value: str) -> str:
     # A spreadsheet must not treat document text as a formula.
-    return f"'{value}" if value.startswith(("=", "+", "-", "@")) else value
+    return f"'{value}" if value.startswith(("=", "+", "-", "@", "\t", "\r")) else value
+
+
+def _line(value: str) -> str:
+    # Markdown structure is line-based: a newline in document text must not end a row.
+    return " ".join(value.split())
 
 
 def render(result: dict[str, Any], kind: str) -> bytes:
@@ -425,13 +440,12 @@ def render(result: dict[str, Any], kind: str) -> bytes:
             sources.append([_cell(source)])
         book.save(buffer)
     else:
-        lines = [f"# {result['title']}", "", f"Generated on {result['generated_on']}."]
+        lines = [f"# {_line(result['title'])}", "", f"Generated on {result['generated_on']}."]
         for heading, columns, rows in _tables(result):
-            lines += ["", f"## {heading}", "", "| " + " | ".join(columns) + " |"]
+            lines += ["", f"## {_line(heading)}", "", "| " + " | ".join(columns) + " |"]
             lines.append("|---" * len(columns) + "|")
             lines += [
-                "| " + " | ".join(v.replace("|", "\\|").replace("\n", " ") for v in row) + " |"
-                for row in rows
+                "| " + " | ".join(_line(v).replace("|", "\\|") for v in row) + " |" for row in rows
             ]
         lines += ["", "## Sources", ""] + [f"- {s}" for s in _sources(result)]
         buffer.write("\n".join(lines).encode())

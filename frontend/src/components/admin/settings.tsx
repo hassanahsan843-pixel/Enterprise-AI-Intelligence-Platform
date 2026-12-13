@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
+import { Notice, Panel } from "@/components/ui/kit";
 import { apiFetch } from "@/lib/api";
 import { useCan } from "@/lib/permissions";
 
@@ -18,8 +19,8 @@ const QUOTAS: [string, string][] = [
   ["max_docs", "Maximum documents"],
   ["requests_per_minute", "Requests per minute"],
 ];
-const control = "rounded-md border border-border bg-transparent px-3 py-2";
-const button = "rounded-md border border-border bg-border px-4 py-2";
+const control = "input";
+const button = "btn-primary";
 
 export function Settings() {
   const client = useQueryClient();
@@ -67,13 +68,14 @@ export function Settings() {
   }
 
   return (
-    <div className="max-w-2xl space-y-6 text-sm">
-      <h1 className="text-xl font-semibold">Settings</h1>
-      <p role="status">{message}</p>
+    <div className="max-w-3xl space-y-6 text-sm">
+      <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
+      <Notice message={message} />
 
       {settings.data && (
-        <form onSubmit={saveSettings} className="space-y-2">
-          <h2 className="font-medium">Organization settings (JSON)</h2>
+        <Panel>
+        <form onSubmit={saveSettings} className="space-y-3">
+          <h2 className="font-semibold">Organization settings (JSON)</h2>
           <p className="text-muted">
             Keys include external_llm, pii_policy and glossary. Setting external_llm to
             {' {"allowed": false} '}keeps all content on local models.
@@ -87,14 +89,16 @@ export function Settings() {
           />
           <button className={button}>Save settings</button>
         </form>
+        </Panel>
       )}
 
       {quotas.data && (
-        <form onSubmit={saveQuotas} className="space-y-2">
-          <h2 className="font-medium">Quotas (empty means no limit)</h2>
-          <div className="grid grid-cols-2 gap-3">
+        <Panel>
+        <form onSubmit={saveQuotas} className="space-y-3">
+          <h2 className="font-semibold">Quotas (empty means no limit)</h2>
+          <div className="grid gap-4 sm:grid-cols-2">
             {QUOTAS.map(([key, label]) => (
-              <label key={key} className="flex flex-col gap-1">
+              <label key={key} className="label">
                 {label}
                 <input
                   name={key}
@@ -114,6 +118,7 @@ export function Settings() {
             <p className="text-muted">Only the platform administrator can change quotas.</p>
           )}
         </form>
+        </Panel>
       )}
     </div>
   );

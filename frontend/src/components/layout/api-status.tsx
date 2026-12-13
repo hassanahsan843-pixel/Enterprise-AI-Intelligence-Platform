@@ -14,11 +14,17 @@ export function ApiStatus() {
     refetchInterval: 15_000,
   });
   const label = isPending ? "Checking API…" : isSuccess ? "API online" : "API unreachable";
-  const dot = isPending ? "bg-gray-400" : isSuccess ? "bg-green-500" : "bg-red-500";
+  const color = isPending ? "var(--muted)" : isSuccess ? "var(--success)" : "var(--danger)";
 
   return (
-    <p role="status" className="flex items-center gap-2 text-sm text-muted">
-      <span aria-hidden className={`size-2 rounded-full ${dot}`} />
+    <p role="status" className="flex items-center gap-2 px-2 text-xs text-muted">
+      <span aria-hidden className="relative flex size-2">
+        <span
+          className="absolute inline-flex size-full rounded-full"
+          style={{ background: color, animation: "ping-soft 2s cubic-bezier(0,0,0.2,1) infinite" }}
+        />
+        <span className="relative inline-flex size-2 rounded-full" style={{ background: color }} />
+      </span>
       {label}
     </p>
   );

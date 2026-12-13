@@ -1,18 +1,28 @@
 "use client";
 
+import { AnimatePresence, motion } from "motion/react";
+import { ArrowRight, KeyRound, Loader2, ShieldCheck } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
+import { AuthFrame } from "@/components/layout/auth-frame";
 import { apiFetch } from "@/lib/api";
 import { enrollSchema, loginSchema } from "@/lib/session";
 
 type Step = "password" | "verify" | "enroll";
 type Enrollment = z.infer<typeof enrollSchema>;
 
-const input = "w-full rounded-md border border-border bg-transparent px-3 py-2";
-const button = "w-full rounded-md border border-border bg-border px-3 py-2 font-medium";
+const input = "input mt-1.5";
+const label = "block text-xs font-medium tracking-wide text-muted";
+const button = "btn-primary w-full py-3";
+const swap = {
+  initial: { opacity: 0, x: 24 },
+  animate: { opacity: 1, x: 0 },
+  exit: { opacity: 0, x: -24 },
+  transition: { duration: 0.35 },
+};
 
 const post = (body: unknown): RequestInit => ({
   method: "POST",
@@ -75,90 +85,112 @@ export function LoginForm() {
 
   const secret = enrollment ? new URL(enrollment.otpauth_uri).searchParams.get("secret") : null;
 
+  const heading =
+    step === "password" ? "Welcome back" : step === "verify" ? "Verify it's you" : "Secure your account";
+  const intro =
+    step === "password"
+      ? "Sign in to your organization's workspace."
+      : step === "verify"
+        ? "Enter the code from your authenticator app."
+        : "Add a second factor before you continue.";
+
   return (
-    <main className="mx-auto mt-24 w-full max-w-sm space-y-4 p-4">
-      <h1 className="text-xl font-semibold">Sign in</h1>
-      {error && (
-        <p role="alert" className="text-sm text-red-600">
-          {error}
-        </p>
-      )}
-
-      {step === "password" && (
-        <form onSubmit={signIn} className="space-y-3">
-          <label className="block text-sm">
-            Company
-            <input name="tenant_slug" required autoComplete="organization" className={input} />
-          </label>
-          <label className="block text-sm">
-            Email
-            <input name="email" type="email" required autoComplete="username" className={input} />
-          </label>
-          <label className="block text-sm">
-            Password
-            <input
-              name="password"
-              type="password"
-              required
-              autoComplete="current-password"
-              className={input}
-            />
-          </label>
-          <button disabled={busy} className={button}>
-            Sign in
-          </button>
-          <p className="text-sm text-muted">
-            <a className="underline" href="/reset-password">
-              Forgot password?
-            </a>
-            {" · "}
-            <a className="underline" href="/backend/api/v1/auth/oidc/acme-keycloak/login">
-              Single sign-on (Acme)
-            </a>
-          </p>
-        </form>
-      )}
-
-      {step === "enroll" && !enrollment && (
-        <div className="space-y-3 text-sm">
-          <p>Your account needs a second factor. You will need an authenticator app.</p>
-          <button type="button" disabled={busy} onClick={startEnrollment} className={button}>
-            Set up authenticator
-          </button>
+    <AuthFrame>
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">{heading}</h1>
+          <p className="mt-1 text-sm text-muted">{intro}</p>
         </div>
-      )}
-
-      {enrollment && (
-        <div className="space-y-2 text-sm">
-          <p>
-            Add this key to your authenticator app: <code className="break-all">{secret}</code>
+        {error && (
+          <p role="alert" className="rounded-xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-sm text-danger">
+            {error}
           </p>
-          <p>Store these recovery codes somewhere safe. They are shown only once.</p>
-          <ul className="grid grid-cols-2 gap-1 font-mono">
-            {enrollment.recovery_codes.map((code) => (
-              <li key={code}>{code}</li>
-            ))}
-          </ul>
-        </div>
-      )}
+        )}
 
-      {(step === "verify" || enrollment) && (
-        <form onSubmit={verify} className="space-y-3">
-          <label className="block text-sm">
-            Code from your authenticator{step === "verify" && " (or a recovery code)"}
-            <input
-              name="code"
-              required
-              minLength={6}
-              autoComplete="one-time-code"
-              className={input}
-            />
-          </label>
-          <button disabled={busy} className={button}>
-            Verify
-          </button>
-        </form>
-      )}
-    </main>
+        <AnimatePresence mode="wait" initial={false}>
+          {step === "password" && (
+            <motion.form key="password" {...swap} onSubmit={signIn} className="space-y-4">
+              <label className={label}>
+                Company
+                <input name="tenant_slug" required autoComplete="organization" placeholder="acme" className={input} />
+              </label>
+              <label className={label}>
+                Email
+                <input name="email" type="email" required autoComplete="username" placeholder="you@company.com" className={input} />
+              </label>
+              <label className={label}>
+                Password
+                <input name="password" type="password" required autoComplete="current-password" placeholder="••••••••••••" className={input} />
+              </label>
+              <motion.button whileTap={{ scale: 0.98 }} disabled={busy} className={button}>
+                {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
+                Sign in
+                {!busy && <ArrowRight className="size-4" aria-hidden />}
+              </motion.button>
+              <div className="flex items-center gap-3 text-xs text-muted">
+                <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
+              </div>
+              <a className="btn-ghost w-full" href="/backend/api/v1/auth/oidc/acme-keycloak/login">
+                <KeyRound className="size-4" aria-hidden />
+                Single sign-on (Acme)
+              </a>
+              <p className="text-center text-sm">
+                <a className="link-muted" href="/reset-password">
+                  Forgot password?
+                </a>
+              </p>
+            </motion.form>
+          )}
+
+          {step === "enroll" && !enrollment && (
+            <motion.div key="enroll" {...swap} className="space-y-4 text-sm">
+              <div className="flex items-start gap-3 rounded-xl border border-border bg-white/5 p-4">
+                <ShieldCheck className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden />
+                <p>Your account needs a second factor. You will need an authenticator app.</p>
+              </div>
+              <button type="button" disabled={busy} onClick={startEnrollment} className={button}>
+                Set up authenticator
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {enrollment && (
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-3 text-sm">
+            <p>
+              Add this key to your authenticator app:{" "}
+              <code className="rounded-md bg-white/5 px-1.5 py-0.5 font-mono text-accent break-all">{secret}</code>
+            </p>
+            <p className="text-muted">Store these recovery codes somewhere safe. They are shown only once.</p>
+            <ul className="grid grid-cols-2 gap-1.5 font-mono text-xs">
+              {enrollment.recovery_codes.map((code) => (
+                <li key={code} className="rounded-lg border border-border bg-white/5 px-2 py-1.5 text-center">
+                  {code}
+                </li>
+              ))}
+            </ul>
+          </motion.div>
+        )}
+
+        {(step === "verify" || enrollment) && (
+          <motion.form initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} onSubmit={verify} className="space-y-4">
+            <label className={label}>
+              Code from your authenticator{step === "verify" && " (or a recovery code)"}
+              <input
+                name="code"
+                required
+                minLength={6}
+                autoComplete="one-time-code"
+                inputMode="text"
+                className={`${input} text-center font-mono text-lg tracking-[0.4em]`}
+              />
+            </label>
+            <button disabled={busy} className={button}>
+              Verify
+            </button>
+          </motion.form>
+        )}
+      </div>
+    </AuthFrame>
   );
 }

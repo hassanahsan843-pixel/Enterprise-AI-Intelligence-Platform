@@ -1,9 +1,13 @@
 "use client";
 
+import { AnimatePresence, motion } from "motion/react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
+import { EmptyState, Notice, Skeleton } from "@/components/ui/kit";
+import { ease, item as rowVariants, Stagger } from "@/components/ui/motion";
 import { apiFetch } from "@/lib/api";
 import { useCan } from "@/lib/permissions";
 import type { Field, Row, Section } from "./sections";
@@ -12,7 +16,7 @@ const rowSchema = z.looseObject({ id: z.string() });
 const pageSchema = z.object({ items: z.array(rowSchema), next_cursor: z.string().nullish() });
 // Some lists (providers) are plain arrays.
 const optionsSchema = z.union([z.array(rowSchema), pageSchema.transform((page) => page.items)]);
-const control = "rounded-md border border-border bg-background px-3 py-2";
+const control = "input";
 
 function show(value: unknown): string {
   if (value === null || value === undefined || value === "") return "—";
@@ -41,8 +45,8 @@ function Input({ field, row }: { field: Field; row: Row | null }) {
 
   if (field.type === "checkbox") {
     return (
-      <label className="flex items-center gap-2 py-2">
-        <input type="checkbox" name={field.name} defaultChecked={value === true} />
+      <label className="flex cursor-pointer items-center gap-2.5 py-2 text-sm text-muted">
+        <input type="checkbox" name={field.name} defaultChecked={value === true} className="size-4 accent-[var(--primary)]" />
         {field.label}
       </label>
     );
@@ -77,7 +81,7 @@ function Input({ field, row }: { field: Field; row: Row | null }) {
         rows={4}
         defaultValue={value ? JSON.stringify(value, null, 2) : ""}
         placeholder='{"==": [{"var": "resource.classification"}, 3]}'
-        className={`${control} w-96 font-mono text-xs`}
+        className={`${control} w-96 max-w-full font-mono text-xs`}
       />
     );
   } else {
@@ -93,10 +97,10 @@ function Input({ field, row }: { field: Field; row: Row | null }) {
     );
   }
   return (
-    <label className="flex flex-col gap-1">
+    <label className="label min-w-48">
       {field.label}
       {element}
-      {options.error && <span className="text-red-600">Could not load the choices.</span>}
+      {options.error && <span className="text-danger">Could not load the choices.</span>}
     </label>
   );
 }
@@ -189,50 +193,63 @@ export function Resource({ section }: { section: Section }) {
     });
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">{section.title}</h1>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">{section.title}</h1>
+          {section.note && <p className="mt-1 max-w-2xl text-sm text-muted">{section.note}</p>}
+        </div>
         {section.create && (
-          <button
+          <motion.button
+            whileTap={{ scale: 0.96 }}
             type="button"
             onClick={() => setEditing("new")}
-            className="rounded-md border border-border bg-border px-4 py-2 text-sm"
+            className="btn-primary"
           >
+            <Plus className="size-4" aria-hidden />
             Add
-          </button>
+          </motion.button>
         )}
       </div>
-      {section.note && <p className="text-sm text-muted">{section.note}</p>}
 
-      {editing && fields && (
-        <form
-          key={row?.id ?? "new"}
-          onSubmit={save}
-          className="flex flex-wrap items-end gap-3 rounded-md border border-border p-4 text-sm"
-        >
-          {fields.map((field) => (
-            <Input key={field.name} field={field} row={row} />
-          ))}
-          <button className="rounded-md border border-border bg-border px-4 py-2">Save</button>
-          <button type="button" onClick={() => setEditing(null)} className="px-3 py-2 underline">
-            Cancel
-          </button>
-        </form>
-      )}
+      <AnimatePresence initial={false}>
+        {editing && fields && (
+          <motion.form
+            key={row?.id ?? "new"}
+            onSubmit={save}
+            initial={{ opacity: 0, height: 0, y: -8 }}
+            animate={{ opacity: 1, height: "auto", y: 0 }}
+            exit={{ opacity: 0, height: 0, y: -8 }}
+            transition={{ duration: 0.3, ease }}
+            className="card overflow-hidden"
+          >
+            <div className="flex flex-wrap items-end gap-4 p-5 text-sm">
+              {fields.map((field) => (
+                <Input key={field.name} field={field} row={row} />
+              ))}
+              <div className="flex gap-2">
+                <button className="btn-primary">Save</button>
+                <button type="button" onClick={() => setEditing(null)} className="btn-ghost">
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </motion.form>
+        )}
+      </AnimatePresence>
 
-      <p role="status" className="text-sm">
-        {message}
-      </p>
-      {list.error && <p className="text-sm text-red-600">{list.error.message}</p>}
-      {list.isSuccess && rows.length === 0 && <p className="text-sm text-muted">Nothing yet.</p>}
+      <Notice message={message} />
+      {list.error && <p className="text-sm text-danger">{list.error.message}</p>}
+      {list.isPending && <Skeleton rows={4} />}
+      {list.isSuccess && rows.length === 0 && <EmptyState icon={Plus} title="Nothing yet." />}
 
       {rows.length > 0 && (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+        <div className="card table-wrap p-1">
+          <table className="data-table">
             <thead>
-              <tr className="border-b border-border">
+              <tr>
                 {section.columns.map(([key, label]) => (
-                  <th key={key} className="py-2 pr-4">
+                  <th key={key}>
                     {label}
                   </th>
                 ))}
@@ -241,31 +258,33 @@ export function Resource({ section }: { section: Section }) {
                 </th>
               </tr>
             </thead>
-            <tbody>
+            <Stagger as="tbody" onScroll={false}>
               {rows.map((item) => {
                 const mutable = section.editable?.(item) ?? true;
                 return (
-                  <tr key={item.id} className="border-b border-border align-top">
+                  <motion.tr key={item.id} variants={rowVariants}>
                     {section.columns.map(([key]) => (
-                      <td key={key} className="max-w-xs break-words py-2 pr-4">
+                      <td key={key} className="max-w-xs break-words">
                         {show(item[key])}
                       </td>
                     ))}
-                    <td className="space-x-3 whitespace-nowrap py-2 text-right">
+                    <td className="space-x-1 text-right whitespace-nowrap">
                       {section.edit && mutable && (
-                        <button type="button" onClick={() => edit(item)} className="underline">
+                        <button type="button" onClick={() => edit(item)} className="btn-ghost px-2.5 py-1.5 text-xs">
+                          <Pencil className="size-3.5" aria-hidden />
                           Edit
                         </button>
                       )}
                       {section.remove && mutable && (
-                        <button type="button" onClick={() => remove(item)} className="underline">
+                        <button type="button" onClick={() => remove(item)} className="btn-danger px-2.5 py-1.5 text-xs">
+                          <Trash2 className="size-3.5" aria-hidden />
                           Delete
                         </button>
                       )}
                       {section.action?.when(item) && (
                         <button
                           type="button"
-                          className="underline"
+                          className="btn-ghost px-2.5 py-1.5 text-xs"
                           onClick={() =>
                             void run(
                               () =>
@@ -280,15 +299,15 @@ export function Resource({ section }: { section: Section }) {
                         </button>
                       )}
                     </td>
-                  </tr>
+                  </motion.tr>
                 );
               })}
-            </tbody>
+            </Stagger>
           </table>
         </div>
       )}
       {list.hasNextPage && (
-        <button type="button" onClick={() => void list.fetchNextPage()} className="text-sm underline">
+        <button type="button" onClick={() => void list.fetchNextPage()} className="btn-ghost mx-auto flex">
           Load more
         </button>
       )}

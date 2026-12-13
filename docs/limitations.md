@@ -6,7 +6,10 @@ What this project does not do, and what it cannot claim.
 - It has only run on one development machine. Kubernetes manifests were never applied; the
   Prometheus and Grafana configuration was never run.
 - No capacity, stress, soak or chaos testing. The load test used an empty tenant.
-- No external penetration test, security scan or accessibility audit.
+- No external penetration test, security scan or accessibility audit. The fuzzer and the
+  security tests are written by the same developer as the code.
+- The interface is dark only (no light theme), and its animations were checked by eye in one
+  browser (Chromium) at desktop and phone sizes, not on real devices or in Safari/Firefox.
 
 ## Answer quality
 - Evaluation uses 83 questions over 30 short documents written by the developer. Real documents

@@ -92,8 +92,9 @@ def check(sentence: str, passages: Sequence[Passage], threshold: float) -> Check
         if best is None or support([best.label]) < threshold:
             return None
         labels, score = [best.label], support([best.label])
-    marked = bare.rstrip(".!?")
-    end = bare[len(marked) :] or "."
+    stripped = bare.rstrip(".!?")
+    end = bare[len(stripped) :] or "."
+    marked = stripped.rstrip(",;: ")  # "each year, [S1]." loses the stray comma
     quote = _best_quote(bare, by_label[labels[0]].text)
     return Checked(
         f"{marked} {''.join(f'[{label}]' for label in labels)}{end}",

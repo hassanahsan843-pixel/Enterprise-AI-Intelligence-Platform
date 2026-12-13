@@ -1,8 +1,12 @@
 "use client";
 
+import { motion } from "motion/react";
+import { Laptop, Settings, ShieldCheck, UserRound } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
+import { PageHeader, Panel, Skeleton } from "@/components/ui/kit";
+import { Reveal, ease } from "@/components/ui/motion";
 import { apiFetch } from "@/lib/api";
 
 const profileSchema = z.object({
@@ -39,41 +43,87 @@ export default function Page() {
   }
 
   return (
-    <section className="max-w-3xl space-y-6 text-sm">
-      <h1 className="text-xl font-semibold">Settings</h1>
-      {profile.data && (
-        <dl className="grid grid-cols-[10rem_1fr] gap-1">
-          <dt className="text-muted">Name</dt>
-          <dd>{profile.data.display_name}</dd>
-          <dt className="text-muted">Email</dt>
-          <dd>{profile.data.email}</dd>
-          <dt className="text-muted">Roles</dt>
-          <dd>{profile.data.roles.join(", ")}</dd>
-          <dt className="text-muted">Clearance</dt>
-          <dd>{LEVELS[profile.data.clearance_level]}</dd>
-        </dl>
-      )}
-      <div>
-        <h2 className="mb-2 font-medium">Signed-in devices</h2>
-        <ul className="space-y-2">
-          {sessions.data?.map((session) => (
-            <li key={session.id} className="flex justify-between gap-4 border-b border-border pb-2">
-              <span className="min-w-0">
-                <span className="block truncate">{session.user_agent ?? "Unknown device"}</span>
-                <span className="text-muted">
-                  {session.ip} · {new Date(session.last_seen_at).toLocaleString()}
-                </span>
-              </span>
-              {session.current ? (
-                <span className="text-muted">This device</span>
-              ) : (
-                <button type="button" onClick={() => void revoke(session.id)} className="underline">
-                  Sign out
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
+    <section className="max-w-4xl text-sm">
+      <PageHeader icon={Settings} title="Settings" subtitle="Your profile and the devices signed in to your account." />
+      <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
+        <Reveal className="min-w-0">
+          <Panel title="Profile" icon={UserRound}>
+            {profile.isPending && <Skeleton rows={2} />}
+            {profile.data && (
+              <dl className="space-y-3">
+                {[
+                  ["Name", profile.data.display_name],
+                  ["Email", profile.data.email],
+                ].map(([term, value]) => (
+                  <div key={term}>
+                    <dt className="text-xs text-muted">{term}</dt>
+                    <dd className="font-medium break-all">{value}</dd>
+                  </div>
+                ))}
+                <div>
+                  <dt className="text-xs text-muted">Roles</dt>
+                  <dd className="mt-1 flex flex-wrap gap-1.5">
+                    {profile.data.roles.map((role) => (
+                      <span key={role} className="rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-xs">
+                        {role.replaceAll("_", " ")}
+                      </span>
+                    ))}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted">Clearance</dt>
+                  <dd className="mt-1 flex items-center gap-2 font-medium">
+                    <ShieldCheck className="size-4 text-accent" aria-hidden />
+                    {LEVELS[profile.data.clearance_level]}
+                  </dd>
+                  <div className="mt-2 flex gap-1" aria-hidden>
+                    {LEVELS.map((level, index) => (
+                      <motion.span
+                        key={level}
+                        initial={{ scaleX: 0 }}
+                        animate={{ scaleX: 1 }}
+                        transition={{ delay: 0.2 + index * 0.1, duration: 0.5, ease }}
+                        className="h-1.5 flex-1 origin-left rounded-full"
+                        style={{ background: index <= profile.data.clearance_level ? "var(--brand)" : "rgb(255 255 255 / 0.08)" }}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </dl>
+            )}
+          </Panel>
+        </Reveal>
+        <Reveal delay={0.1} className="min-w-0">
+          <Panel title="Signed-in devices" icon={Laptop}>
+            {sessions.isPending && <Skeleton rows={2} />}
+            <ul className="space-y-2">
+              {sessions.data?.map((session) => (
+                <li key={session.id} className="flex items-center justify-between gap-4 rounded-xl border border-border bg-white/[0.02] p-3">
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white/5">
+                      <Laptop className="size-4 text-muted" aria-hidden />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block truncate" title={session.user_agent ?? undefined}>{session.user_agent ?? "Unknown device"}</span>
+                      <span className="text-xs text-muted">
+                        {session.ip} · {new Date(session.last_seen_at).toLocaleString()}
+                      </span>
+                    </span>
+                  </span>
+                  {session.current ? (
+                    <span className="shrink-0 rounded-full border border-success/30 bg-success/10 px-2.5 py-0.5 text-xs text-success">
+                      This device
+                    </span>
+                  ) : (
+                    <button type="button" onClick={() => void revoke(session.id)} className="btn-danger shrink-0 px-3 py-1.5 text-xs">
+                      Sign out
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        </Reveal>
       </div>
     </section>
   );

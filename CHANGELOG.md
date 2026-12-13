@@ -28,7 +28,29 @@
   runbooks (not yet run).
 - Phase 10 (part): Kubernetes manifests (never applied), database backup and restore scripts.
 - Content health report: expired and expiring documents.
+- Edge-case unit tests (workflows, citations, guardrails, query clean-up, privilege rules,
+  workflow inputs, exports, request limits) and web tests (event-stream parsing, API client).
+- `evaluation/fuzz/fuzz_api.py`: sends boundary and hostile input to every API route.
+- New interface: dark "ink and aurora" design system, animated sign-in, page and list
+  transitions, scroll reveals, animated dashboard figures, mobile navigation drawer
+  (Motion, Lucide icons, Geist font). Respects the system's reduced-motion setting.
 - Demo script and list of limitations.
+
+### Fixed
+- Answers that took more than 5 s to start failed with "network error": redis-py 8 times reads
+  out after 5 s by default, shorter than the 15 s blocking read that follows an answer.
+- A NUL character in a URL path caused a server error (the audit log could not store it).
+  Paths and queries containing NUL are now refused with 400, and audit values are cleaned.
+- An oversized request body sent without Content-Length was answered 400 instead of 413.
+- Workflow inputs accepted the same document twice and analytics accepted a date range that
+  ended before it started.
+- Spreadsheet export did not escape cells starting with a tab or carriage return; Markdown
+  export let a newline in a title break the heading.
+- Citation markers kept a stray comma before them ("each year, [S1].").
+- The event-stream reader stopped on CRLF line endings, `data:` without a space, multi-line
+  data or one malformed event.
+- On phones, wide tables widened the whole page; the chat page scrolled itself on load.
+- Invisible characters (zero-width space, bidi controls) in source replaced by escapes.
 
 ### Security
 - The web proxy now forwards only the API and the health check; it previously also exposed

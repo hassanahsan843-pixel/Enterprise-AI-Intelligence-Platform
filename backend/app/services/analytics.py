@@ -8,7 +8,7 @@ from datetime import date
 from typing import Literal
 
 from fastapi import HTTPException
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, model_validator
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -27,6 +27,12 @@ class AnalyticsQuery(BaseModel):
     group_by: Literal["month", "department"] = "month"
     date_from: date | None = None
     date_to: date | None = None
+
+    @model_validator(mode="after")
+    def range_is_in_order(self) -> "AnalyticsQuery":
+        if self.date_from and self.date_to and self.date_from > self.date_to:
+            raise ValueError("date_from must not be after date_to")
+        return self
 
 
 async def run(db: AsyncSession, ctx: RequestContext, query: AnalyticsQuery) -> dict[str, object]:

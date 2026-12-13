@@ -70,7 +70,7 @@ def test_cleaning_removes_headers_and_page_numbers(tmp_path: Path) -> None:
     assert "ACME Employee Handbook" not in cleaned and "Page 2" not in cleaned
     assert "Section 2 Leave" not in cleaned or "Rule 2.0" in cleaned
     assert "Rule 4.4" in cleaned
-    assert text.normalize("an exam-\nple of  ﬁne​ text") == "an example of fine text"
+    assert text.normalize("an exam-\nple of  ﬁne\u200b text") == "an example of fine text"
 
 
 @pytest.mark.parametrize(

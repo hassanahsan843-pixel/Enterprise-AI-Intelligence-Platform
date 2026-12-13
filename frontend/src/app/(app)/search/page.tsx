@@ -1,9 +1,13 @@
 "use client";
 
+import { motion } from "motion/react";
+import { FileText, Search, SearchX } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { z } from "zod";
 
+import { EmptyState, PageHeader, Skeleton } from "@/components/ui/kit";
+import { ease } from "@/components/ui/motion";
 import { apiFetch } from "@/lib/api";
 
 const resultsSchema = z.object({
@@ -21,9 +25,15 @@ const resultsSchema = z.object({
 /** Matches arrive between ⟦ and ⟧. Everything is rendered as text, never as HTML. */
 function Snippet({ text }: { text: string }) {
   return (
-    <p className="text-muted">
+    <p className="leading-relaxed text-muted">
       {text.split(/[⟦⟧]/).map((part, index) =>
-        index % 2 ? <mark key={index}>{part}</mark> : <span key={index}>{part}</span>,
+        index % 2 ? (
+          <mark key={index} className="rounded bg-primary/25 px-0.5 text-foreground">
+            {part}
+          </mark>
+        ) : (
+          <span key={index}>{part}</span>
+        ),
       )}
     </p>
   );
@@ -46,38 +56,74 @@ export default function Page() {
   }
 
   return (
-    <section className="max-w-3xl space-y-6">
-      <h1 className="text-xl font-semibold">Knowledge search</h1>
-      <form onSubmit={submit} className="flex gap-3" role="search">
+    <section className="mx-auto max-w-3xl">
+      <PageHeader
+        icon={Search}
+        title="Knowledge search"
+        subtitle="Hybrid keyword and meaning search across every document you can read."
+      />
+      <form
+        onSubmit={submit}
+        role="search"
+        className="card mb-8 flex items-center gap-2 rounded-2xl p-2 transition focus-within:shadow-[0_0_0_1px_rgb(124_92_255/0.5),0_10px_50px_-10px_rgb(124_92_255/0.6)]"
+      >
+        <Search className="ml-2 size-4 shrink-0 text-muted" aria-hidden />
         <input
           aria-label="Search documents"
           value={query}
           maxLength={2000}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Search the documents you can read"
-          className="flex-1 rounded-md border border-border bg-transparent px-3 py-2"
+          className="min-w-0 flex-1 bg-transparent px-2 py-2.5 text-sm outline-none placeholder:text-muted/70"
         />
-        <button
-          disabled={search.isPending}
-          className="rounded-md border border-border bg-border px-4 py-2"
-        >
+        <motion.button whileTap={{ scale: 0.95 }} disabled={search.isPending} className="btn-primary">
           Search
-        </button>
+        </motion.button>
       </form>
 
-      <div aria-live="polite" className="space-y-4 text-sm">
-        {search.isPending && <p>Searching…</p>}
-        {search.error && <p className="text-red-600">{search.error.message}</p>}
-        {search.data?.items.length === 0 && <p className="text-muted">Nothing found.</p>}
-        {search.data?.items.map((hit) => (
-          <article key={hit.document_id} className="space-y-1 border-b border-border pb-3">
-            <h2 className="font-medium">{hit.title}</h2>
-            <p className="text-xs">
-              {hit.section.join(" › ")}
-              {hit.page ? ` · page ${hit.page}` : ""}
-            </p>
+      <div aria-live="polite" className="space-y-3 text-sm">
+        {search.isPending && (
+          <>
+            <p className="sr-only">Searching…</p>
+            <Skeleton rows={3} />
+          </>
+        )}
+        {search.error && (
+          <p className="rounded-xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-danger">
+            {search.error.message}
+          </p>
+        )}
+        {search.data?.items.length === 0 && (
+          <EmptyState icon={SearchX} title="Nothing found." hint="Try other words, or a document code such as POL-2026-14." />
+        )}
+        {search.data && search.data.items.length > 0 && (
+          <p className="text-xs text-muted">
+            {search.data.items.length} result{search.data.items.length === 1 ? "" : "s"}
+          </p>
+        )}
+        {search.data?.items.map((hit, index) => (
+          <motion.article
+            key={hit.document_id}
+            initial={{ opacity: 0, y: 14, filter: "blur(4px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            transition={{ delay: index * 0.06, duration: 0.45, ease }}
+            whileHover={{ y: -2 }}
+            className="card group space-y-2 p-5"
+          >
+            <div className="flex items-start gap-3">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/5 transition group-hover:bg-primary/20">
+                <FileText className="size-4 text-accent" aria-hidden />
+              </span>
+              <div className="min-w-0">
+                <h2 className="font-medium">{hit.title}</h2>
+                <p className="text-xs text-muted">
+                  {hit.section.join(" › ")}
+                  {hit.page ? ` · page ${hit.page}` : ""}
+                </p>
+              </div>
+            </div>
             <Snippet text={hit.snippet} />
-          </article>
+          </motion.article>
         ))}
       </div>
     </section>

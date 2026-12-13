@@ -4,7 +4,7 @@ enforced by retrieval, so nothing here is the thing that keeps data private."""
 import re
 from collections.abc import Collection
 
-_CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f​-‏‪-‮⁦-⁩]")
+_CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2066-\u2069]")
 _INJECTION = re.compile(
     r"(ignore|disregard|forget|override)\b[^.\n]{0,40}\b(previous|prior|above|all|your|these|the)"
     r"\b[^.\n]{0,20}\b(instructions?|rules?|prompt|permissions?)"

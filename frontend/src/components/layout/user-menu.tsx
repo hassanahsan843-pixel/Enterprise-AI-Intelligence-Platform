@@ -1,5 +1,6 @@
 "use client";
 
+import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -7,6 +8,11 @@ import { z } from "zod";
 
 import { apiFetch, ApiError } from "@/lib/api";
 import { fetchMe } from "@/lib/session";
+
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : (parts[0] ?? "?").slice(0, 2)).toUpperCase();
+}
 
 /** Shows who is signed in and sends everyone else to the login page. */
 export function UserMenu() {
@@ -28,13 +34,28 @@ export function UserMenu() {
     router.replace("/login");
   }
 
-  if (!data) return null;
+  if (!data) return <div className="skeleton h-14" aria-hidden />;
   return (
-    <div className="mb-3 text-sm">
-      <p className="truncate font-medium">{data.display_name}</p>
-      <p className="truncate text-muted">{data.email}</p>
-      <button type="button" onClick={signOut} className="mt-1 underline">
-        Sign out
+    <div className="card flex items-center gap-3 rounded-xl p-2.5">
+      <span
+        aria-hidden
+        className="grid size-9 shrink-0 place-items-center rounded-lg text-xs font-semibold text-white"
+        style={{ background: "var(--brand)" }}
+      >
+        {initials(data.display_name)}
+      </span>
+      <div className="min-w-0 flex-1 text-sm">
+        <p className="truncate font-medium">{data.display_name}</p>
+        <p className="truncate text-xs text-muted">{data.email}</p>
+      </div>
+      <button
+        type="button"
+        onClick={signOut}
+        aria-label="Sign out"
+        title="Sign out"
+        className="grid size-8 place-items-center rounded-lg text-muted transition hover:bg-white/10 hover:text-foreground"
+      >
+        <LogOut className="size-4" />
       </button>
     </div>
   );

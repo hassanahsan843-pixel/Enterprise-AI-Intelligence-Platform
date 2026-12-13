@@ -1,9 +1,25 @@
 "use client";
 
+import { motion } from "motion/react";
+import {
+  BarChart3,
+  Check,
+  ChevronRight,
+  Download,
+  FileDiff,
+  ListChecks,
+  ListTree,
+  Play,
+  ScanSearch,
+  ShieldAlert,
+  X,
+} from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
+import { EmptyState, Notice, PageHeader, Panel, Skeleton, StatusBadge } from "@/components/ui/kit";
+import { ease } from "@/components/ui/motion";
 import { apiFetch } from "@/lib/api";
 import { useCan } from "@/lib/permissions";
 
@@ -28,7 +44,14 @@ const TASKS: [string, string][] = [
   ["contradiction_check", "Find contradicting figures"],
   ["analytics", "Business figures"],
 ];
-const control = "rounded-md border border-border bg-background px-3 py-2";
+const ICONS: Record<string, typeof FileDiff> = {
+  compare: FileDiff,
+  summarize: ListTree,
+  contradiction_check: ScanSearch,
+  analytics: BarChart3,
+  report: ListChecks,
+};
+const control = "input";
 const post = (body: unknown): RequestInit => ({
   method: "POST",
   headers: { "Content-Type": "application/json" },
@@ -49,12 +72,12 @@ function Section({ section }: { section: Record<string, unknown> & { type: strin
   );
   if (!lists.length) return <p className="text-muted">Nothing found.</p>;
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left">
+    <div className="table-wrap rounded-xl border border-border">
+      <table className="data-table">
         <thead>
-          <tr className="border-b border-border">
+          <tr>
             {columns.map((column) => (
-              <th key={column} className="py-1 pr-3 capitalize">
+              <th key={column}>
                 {column}
               </th>
             ))}
@@ -62,9 +85,9 @@ function Section({ section }: { section: Record<string, unknown> & { type: strin
         </thead>
         <tbody>
           {lists.map((row, index) => (
-            <tr key={index} className="border-b border-border align-top">
+            <tr key={index}>
               {columns.map((column) => (
-                <td key={column} className="py-1 pr-3">
+                <td key={column}>
                   {String(row[column] ?? "")}
                 </td>
               ))}
@@ -133,124 +156,185 @@ export default function Page() {
   }
 
   return (
-    <section className="max-w-4xl space-y-6 text-sm">
-      <h1 className="text-xl font-semibold">Tasks</h1>
+    <section className="text-sm">
+      <PageHeader
+        icon={ListChecks}
+        title="Tasks"
+        subtitle="Compare, summarize and cross-check documents. Every result quotes its source."
+      />
 
-      <form onSubmit={start} className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1">
-          Task
-          <select value={task} onChange={(e) => setTask(e.target.value)} className={control}>
-            {TASKS.filter(([id]) => id !== "analytics" || can("analytics.query")).map(
-              ([id, label]) => (
+      <Panel title="Start a task" icon={Play} className="mb-6">
+        <div className="mb-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4" role="presentation">
+          {TASKS.filter(([id]) => id !== "analytics" || can("analytics.query")).map(([id, label]) => {
+            const Icon = ICONS[id];
+            return (
+              <motion.button
+                key={id}
+                type="button"
+                tabIndex={-1}
+                aria-hidden
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={() => setTask(id)}
+                className={`relative flex items-center gap-3 rounded-xl border p-3 text-left transition ${
+                  task === id ? "border-primary/50 text-foreground" : "border-border text-muted hover:text-foreground"
+                }`}
+              >
+                {task === id && (
+                  <motion.span
+                    layoutId="task-active"
+                    className="absolute inset-0 rounded-xl bg-primary/10"
+                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                  />
+                )}
+                <Icon className="relative size-4 shrink-0 text-accent" />
+                <span className="relative">{label}</span>
+              </motion.button>
+            );
+          })}
+        </div>
+        <form onSubmit={start} className="flex flex-wrap items-end gap-4">
+          <label className="label">
+            Task
+            <select value={task} onChange={(e) => setTask(e.target.value)} className={`${control} w-60`}>
+              {TASKS.filter(([id]) => id !== "analytics" || can("analytics.query")).map(([id, label]) => (
                 <option key={id} value={id}>
                   {label}
                 </option>
-              ),
-            )}
-          </select>
-        </label>
-        {task === "analytics" ? (
-          <>
-            <label className="flex flex-col gap-1">
-              Data
-              <select name="dataset" className={control}>
-                <option value="sales">Sales</option>
-                <option value="expenses">Expenses</option>
-                <option value="headcount">Headcount</option>
-              </select>
-            </label>
-            <label className="flex flex-col gap-1">
-              Group by
-              <select name="group_by" className={control}>
-                <option value="month">Month</option>
-                <option value="department">Department</option>
-              </select>
-            </label>
-          </>
-        ) : (
-          <label className="flex flex-col gap-1">
-            Documents{task === "compare" ? " (older first, pick two)" : ""}
-            <select name="documents" multiple required className={`${control} h-32 w-72`}>
-              {documents.data?.items
-                .filter((d) => d.status === "published")
-                .map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.title}
-                  </option>
-                ))}
+              ))}
             </select>
           </label>
-        )}
-        <label className="flex items-center gap-2 py-2">
-          <input type="checkbox" name="external" />
-          For sharing outside the company (needs approval)
-        </label>
-        <button className="rounded-md border border-border bg-border px-4 py-2">Start</button>
-      </form>
+          {task === "analytics" ? (
+            <>
+              <label className="label">
+                Data
+                <select name="dataset" className={`${control} w-40`}>
+                  <option value="sales">Sales</option>
+                  <option value="expenses">Expenses</option>
+                  <option value="headcount">Headcount</option>
+                </select>
+              </label>
+              <label className="label">
+                Group by
+                <select name="group_by" className={`${control} w-40`}>
+                  <option value="month">Month</option>
+                  <option value="department">Department</option>
+                </select>
+              </label>
+            </>
+          ) : (
+            <label className="label">
+              Documents{task === "compare" ? " (older first, pick two)" : ""}
+              <select name="documents" multiple required className={`${control} h-32 w-80`}>
+                {documents.data?.items
+                  .filter((d) => d.status === "published")
+                  .map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.title}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          )}
+          <label className="flex cursor-pointer items-center gap-2.5 py-2 text-muted">
+            <input type="checkbox" name="external" className="size-4 accent-[var(--primary)]" />
+            For sharing outside the company (needs approval)
+          </label>
+          <motion.button whileTap={{ scale: 0.96 }} className="btn-primary">
+            <Play className="size-4" aria-hidden />
+            Start
+          </motion.button>
+        </form>
+      </Panel>
 
-      <p role="status">{message}</p>
+      <div className="mb-4">
+        <Notice message={message} />
+      </div>
 
       {!!approvals.data?.length && (
-        <div className="space-y-2">
-          <h2 className="font-medium">Waiting for your approval</h2>
-          {approvals.data.map((approval) => (
-            <p key={approval.id} className="flex gap-3">
-              <span>
-                {approval.reason}, {new Date(approval.created_at).toLocaleString()}
-              </span>
-              {(["approve", "reject"] as const).map((decision) => (
-                <button
-                  key={decision}
-                  type="button"
-                  className="underline capitalize"
-                  onClick={() =>
-                    void run(
-                      () =>
-                        apiFetch(
-                          `/api/v1/approvals/${approval.id}/decision`,
-                          z.null(),
-                          post({ decision }),
-                        ),
-                      "Decision recorded.",
-                    )
-                  }
-                >
-                  {decision}
-                </button>
-              ))}
-            </p>
-          ))}
-        </div>
+        <Panel title="Waiting for your approval" icon={ShieldAlert} className="mb-6 border-warning/30">
+          <ul className="space-y-2">
+            {approvals.data.map((approval) => (
+              <li key={approval.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-white/[0.02] p-3">
+                <span>
+                  {approval.reason}
+                  <span className="block text-xs text-muted">{new Date(approval.created_at).toLocaleString()}</span>
+                </span>
+                <span className="flex gap-2">
+                  {(["approve", "reject"] as const).map((decision) => (
+                    <button
+                      key={decision}
+                      type="button"
+                      className={`${decision === "approve" ? "btn-primary" : "btn-danger"} px-3 py-1.5 text-xs capitalize`}
+                      onClick={() =>
+                        void run(
+                          () => apiFetch(`/api/v1/approvals/${approval.id}/decision`, z.null(), post({ decision })),
+                          "Decision recorded.",
+                        )
+                      }
+                    >
+                      {decision === "approve" ? <Check className="size-3.5" aria-hidden /> : <X className="size-3.5" aria-hidden />}
+                      {decision}
+                    </button>
+                  ))}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
       )}
 
-      <div className="space-y-4">
-        {runs.data?.map((item) => (
-          <details key={item.id} className="rounded-md border border-border p-3">
-            <summary>
-              {item.type.replace("_", " ")} · {item.status.replace("_", " ")} ·{" "}
-              {new Date(item.created_at).toLocaleString()}
-            </summary>
-            <div className="mt-3 space-y-3">
-              {item.error && <p className="text-red-600">{item.error}</p>}
-              {item.status === "succeeded" && (
-                <p className="flex gap-3">
-                  {["docx", "xlsx", "md"].map((format) => (
-                    <a
-                      key={format}
-                      className="underline"
-                      href={`/backend/api/v1/workflows/${item.id}/export?format=${format}`}
-                    >
-                      Download {format.toUpperCase()}
-                    </a>
-                  ))}
-                </p>
-              )}
-              {item.result?.sections.map((section, index) => (
-                <Section key={index} section={section} />
-              ))}
-            </div>
-          </details>
-        ))}
+      <h2 className="mb-3 text-xs font-medium tracking-wider text-muted uppercase">History</h2>
+      {runs.isPending && <Skeleton rows={3} />}
+      {runs.data?.length === 0 && (
+        <EmptyState icon={ListChecks} title="No tasks yet." hint="Start one above. Results stay here, ready to export." />
+      )}
+      <div className="space-y-3">
+        {runs.data?.map((entry, index) => {
+          const Icon = ICONS[entry.type] ?? ListChecks;
+          return (
+            <motion.details
+              key={entry.id}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: Math.min(index, 8) * 0.05, duration: 0.4, ease }}
+              className="card group overflow-hidden"
+            >
+              <summary className="flex cursor-pointer list-none items-center gap-3 p-4 transition hover:bg-white/[0.03] [&::-webkit-details-marker]:hidden">
+                <ChevronRight className="size-4 shrink-0 text-muted transition-transform group-open:rotate-90" aria-hidden />
+                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/5">
+                  <Icon className="size-4 text-accent" aria-hidden />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium capitalize">{entry.type.replace("_", " ")}</span>
+                  <span className="block text-xs text-muted">{new Date(entry.created_at).toLocaleString()}</span>
+                </span>
+                <span className="sr-only"> · {entry.status.replace("_", " ")}</span>
+                <StatusBadge status={entry.status} />
+              </summary>
+              <div className="space-y-4 border-t border-border p-4">
+                {entry.error && <p className="text-danger">{entry.error}</p>}
+                {entry.status === "succeeded" && (
+                  <p className="flex flex-wrap gap-2">
+                    {["docx", "xlsx", "md"].map((format) => (
+                      <a
+                        key={format}
+                        className="btn-ghost px-3 py-1.5 text-xs"
+                        href={`/backend/api/v1/workflows/${entry.id}/export?format=${format}`}
+                      >
+                        <Download className="size-3.5" aria-hidden />
+                        Download {format.toUpperCase()}
+                      </a>
+                    ))}
+                  </p>
+                )}
+                {entry.result?.sections.map((section, sectionIndex) => (
+                  <Section key={sectionIndex} section={section} />
+                ))}
+              </div>
+            </motion.details>
+          );
+        })}
       </div>
     </section>
   );

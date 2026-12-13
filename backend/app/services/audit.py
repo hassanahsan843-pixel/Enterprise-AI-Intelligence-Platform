@@ -42,6 +42,17 @@ def client_of(request: Request) -> Client:
     )
 
 
+def _no_nul(value: Any) -> Any:
+    # PostgreSQL text and jsonb refuse NUL; an audit write must never fail on input.
+    if isinstance(value, str):
+        return value.replace("\x00", "")
+    if isinstance(value, dict):
+        return {_no_nul(k): _no_nul(v) for k, v in value.items()}
+    if isinstance(value, list | tuple):
+        return [_no_nul(v) for v in value]
+    return value
+
+
 def record(
     db: AsyncSession,
     *,
@@ -62,12 +73,12 @@ def record(
             actor_type=actor_type,
             action=action,
             resource_type=resource_type,
-            resource_id=None if resource_id is None else str(resource_id),
+            resource_id=None if resource_id is None else _no_nul(str(resource_id)),
             outcome=outcome,
             ip=client.ip,
-            user_agent=client.user_agent,
+            user_agent=_no_nul(client.user_agent),
             request_id=client.request_id,
-            meta=meta or {},
+            meta=_no_nul(meta or {}),
         )
     )
     log.info("audit", action=action, resource_type=resource_type, outcome=outcome)
