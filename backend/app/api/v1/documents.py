@@ -2,22 +2,32 @@
 
 import json
 from collections.abc import AsyncIterator
+from typing import Any
 from urllib.parse import quote
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import StreamingResponse
 from sqlalchemy import delete, func, select, update
+from sqlalchemy.exc import IntegrityError
 
 from app.ai import query as queries
 from app.ai.retrieval import engine, search
 from app.ai.retrieval.types import Candidate, Config, Filters
 from app.api.deps import current, resources, transaction
-from app.api.v1.common import Cursor, Limit, todo
+from app.api.v1.common import Cursor, Limit
+from app.core import reliability
 from app.domain.lifecycle import DocumentStatus
 from app.ingestion import formats, services
 from app.ingestion.pipeline import ORDER, stage_event, sync_document_status
-from app.models.documents import Chunk, Document, DocumentJob, DocumentVersion
+from app.models.documents import (
+    Chunk,
+    ConnectorConfig,
+    ConnectorSyncRun,
+    Document,
+    DocumentJob,
+    DocumentVersion,
+)
 from app.models.identity import Department
 from app.models.platform import OutboxEvent
 from app.schemas.common import Page
@@ -37,7 +47,7 @@ from app.schemas.documents import (
     StatusOut,
     VersionOut,
 )
-from app.services import audit, documents, permissions
+from app.services import audit, connectors, documents, library, permissions
 
 router = APIRouter()
 
@@ -215,34 +225,128 @@ async def reprocess_document(document_id: UUID, request: Request) -> None:
         documents.record(db, ctx, audit.client_of(request), "document.reprocess", document.id)
 
 
+def _audit_connector(db: Any, request: Request, action: str, connector_id: UUID) -> None:
+    ctx = current(request)
+    audit.record(
+        db,
+        tenant_id=ctx.tenant_id,
+        actor_user_id=ctx.user_id,
+        client=audit.client_of(request),
+        action=action,
+        resource_type="connector",
+        resource_id=connector_id,
+    )
+
+
+async def _connector(db: Any, connector_id: UUID) -> ConnectorConfig:
+    found: ConnectorConfig | None = await db.scalar(
+        select(ConnectorConfig).where(ConnectorConfig.id == connector_id)
+    )
+    if found is None:
+        raise HTTPException(404, "Connector not found")
+    return found
+
+
 @router.get("/admin/connectors")
-async def list_connectors(cursor: Cursor = None, limit: Limit = 50) -> Page[ConnectorOut]:
-    todo()
+async def list_connectors(
+    request: Request, cursor: Cursor = None, limit: Limit = 50
+) -> Page[ConnectorOut]:
+    query = select(ConnectorConfig)
+    if cursor:
+        query = query.where(ConnectorConfig.id > _after(cursor))
+    async with transaction(request) as db:
+        rows = (await db.scalars(query.order_by(ConnectorConfig.id).limit(limit + 1))).all()
+        items = [ConnectorOut.model_validate(r) for r in rows[:limit]]
+    return Page(items=items, next_cursor=str(items[-1].id) if len(rows) > limit else None)
 
 
 @router.post("/admin/connectors", status_code=201)
-async def create_connector(body: ConnectorWrite) -> ConnectorOut:
-    todo()
+async def create_connector(body: ConnectorWrite, request: Request) -> ConnectorOut:
+    ctx, res = current(request), resources(request)
+    config = connectors.check_config(res.settings, body.kind, body.config)
+    try:
+        async with transaction(request) as db:
+            found = ConnectorConfig(
+                tenant_id=ctx.tenant_id,
+                name=body.name,
+                kind=body.kind,
+                config=config,
+                credential_ref=body.credential_ref,
+                enabled=body.enabled,
+            )
+            db.add(found)
+            await db.flush()
+            _audit_connector(db, request, "connector.create", found.id)
+            await db.refresh(found)
+            return ConnectorOut.model_validate(found)
+    except IntegrityError as exc:
+        raise HTTPException(409, "A connector with that name exists") from exc
 
 
 @router.get("/admin/connectors/{connector_id}")
-async def get_connector(connector_id: UUID) -> ConnectorOut:
-    todo()
+async def get_connector(connector_id: UUID, request: Request) -> ConnectorOut:
+    async with transaction(request) as db:
+        return ConnectorOut.model_validate(await _connector(db, connector_id))
 
 
 @router.patch("/admin/connectors/{connector_id}")
-async def update_connector(connector_id: UUID, body: ConnectorWrite) -> ConnectorOut:
-    todo()
+async def update_connector(
+    connector_id: UUID, body: ConnectorWrite, request: Request
+) -> ConnectorOut:
+    res = resources(request)
+    config = connectors.check_config(res.settings, body.kind, body.config)
+    async with transaction(request) as db:
+        found = await _connector(db, connector_id)
+        if body.kind != found.kind:
+            raise HTTPException(422, "A connector's kind cannot change")
+        if config != found.config:
+            found.cursor = None  # another source: the next sync starts over
+        found.name, found.config, found.enabled = body.name, config, body.enabled
+        found.credential_ref = body.credential_ref
+        _audit_connector(db, request, "connector.update", found.id)
+        await db.flush()
+        await db.refresh(found)
+        return ConnectorOut.model_validate(found)
 
 
 @router.delete("/admin/connectors/{connector_id}", status_code=204, response_model=None)
-async def delete_connector(connector_id: UUID) -> None:
-    todo()
+async def delete_connector(connector_id: UUID, request: Request) -> None:
+    """Documents it brought in stay; delete them like any other document."""
+    async with transaction(request) as db:
+        found = await _connector(db, connector_id)
+        await db.execute(delete(ConnectorSyncRun).where(ConnectorSyncRun.connector_id == found.id))
+        await db.delete(found)
+        _audit_connector(db, request, "connector.delete", connector_id)
 
 
-@router.post("/admin/connectors/{connector_id}/sync", status_code=202, response_model=None)
-async def sync_connector(connector_id: UUID) -> None:
-    todo()
+@router.post("/admin/connectors/{connector_id}/sync", status_code=202)
+async def sync_connector(connector_id: UUID, request: Request) -> dict[str, int]:
+    """Runs the listing and upload now; parsing and indexing continue in the workers."""
+    return await connectors.sync(
+        resources(request), current(request), audit.client_of(request), connector_id
+    )
+
+
+@router.get("/admin/connectors/{connector_id}/runs")
+async def list_connector_runs(connector_id: UUID, request: Request) -> list[dict[str, Any]]:
+    async with transaction(request) as db:
+        await _connector(db, connector_id)
+        rows = await db.scalars(
+            select(ConnectorSyncRun)
+            .where(ConnectorSyncRun.connector_id == connector_id)
+            .order_by(ConnectorSyncRun.id.desc())
+            .limit(20)
+        )
+        return [
+            {
+                "id": str(r.id),
+                "status": r.status,
+                "stats": r.stats,
+                "created_at": r.created_at.isoformat(),
+                "finished_at": r.finished_at.isoformat() if r.finished_at else None,
+            }
+            for r in rows
+        ]
 
 
 @router.get("/admin/pipelines/jobs")
@@ -306,11 +410,11 @@ async def pipeline_stats(request: Request) -> PipelineStats:
 
 
 @router.post("/search")
-async def search_documents(body: SearchRequest, request: Request) -> SearchResponse:
+async def search_documents(
+    body: SearchRequest, request: Request, response: Response
+) -> SearchResponse:
     """Documents ranked by their best passage. Facets describe the matches only, so they
     never reveal anything the caller cannot open."""
-    if body.filters.workspace_id:
-        raise HTTPException(422, "Workspace search is not available yet")
     if body.cursor and not body.cursor.isdigit():
         raise HTTPException(422, "Invalid cursor")
     ctx, res = current(request), resources(request)
@@ -322,9 +426,24 @@ async def search_documents(body: SearchRequest, request: Request) -> SearchRespo
         chosen.date_from,
         chosen.date_to,
     )
+    if chosen.workspace_id:
+        async with transaction(request) as db:
+            space = await library.own_workspace(db, ctx, chosen.workspace_id)
+            narrowed = library.narrow(filters, library.filters_of(space.document_filter))
+        if narrowed is None:
+            return SearchResponse(items=[], facets={}, next_cursor=None)
+        filters = narrowed
     config = Config(rerank=body.mode == "accurate")
-    result = await engine.retrieve(res, ctx, body.query, filters, config, chosen.as_of)
+    release = reliability.lane("search").take(res.settings.max_concurrent_searches)
+    try:
+        result = await engine.retrieve(res, ctx, body.query, filters, config, chosen.as_of)
+    finally:
+        release()
 
+    # Stage times for browsers' developer tools and load tests (no content, only durations).
+    response.headers["Server-Timing"] = ", ".join(
+        f"{name};dur={ms}" for name, ms in result.timings_ms.items()
+    )
     best: dict[UUID, Candidate] = {}
     for candidate in result.candidates:  # already best first
         best.setdefault(candidate.document_id, candidate)
@@ -367,4 +486,12 @@ async def search_documents(body: SearchRequest, request: Request) -> SearchRespo
         ],
         facets=facets,
         next_cursor=str(offset + body.limit) if offset + body.limit < len(best) else None,
+        degraded=[
+            name
+            for name, flag in (
+                ("vector", result.vector_degraded),
+                ("rerank", result.rerank_degraded),
+            )
+            if flag
+        ],
     )

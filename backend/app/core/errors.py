@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from http import HTTPStatus
 from typing import Any
 
+import structlog
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -48,6 +49,20 @@ async def _validation_error(request: Request, exc: Exception) -> JSONResponse:
     return problem(422, _request_id(request), "Request validation failed", errors)
 
 
+async def _unavailable(request: Request, exc: Exception) -> JSONResponse:
+    """A dependency (Redis, a model service with its breaker open) is not answering: tell
+    the caller to come back, rather than reporting a server bug."""
+    structlog.get_logger().warning("dependency_unavailable", error=type(exc).__name__)
+    return problem(503, _request_id(request), headers={"Retry-After": "10"})
+
+
 def register_error_handlers(app: FastAPI) -> None:
+    from redis.exceptions import ConnectionError as RedisDown
+    from redis.exceptions import TimeoutError as RedisSlow
+
+    from app.core.reliability import BreakerOpen
+
     app.add_exception_handler(StarletteHTTPException, _http_error)
     app.add_exception_handler(RequestValidationError, _validation_error)
+    for kind in (RedisDown, RedisSlow, BreakerOpen):
+        app.add_exception_handler(kind, _unavailable)

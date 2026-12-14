@@ -20,7 +20,7 @@ from app.schemas.identity import (
     ResetPasswordRequest,
     SessionOut,
 )
-from app.security import tokens
+from app.security.keys import keyring
 from app.services import audit, auth, oidc, ratelimit, sessions
 
 router = APIRouter()
@@ -29,7 +29,7 @@ OIDC_COOKIE = "eap_oidc"
 
 def set_session_cookies(response: Response, settings: Settings, token: str) -> str:
     """Set the session cookie and return the matching CSRF token."""
-    csrf = tokens.csrf_for(settings.secret_key.get_secret_value(), token)
+    csrf = keyring(settings).csrf_for(token)
     max_age = settings.session_absolute_hours * 3600
     for name, value, http_only in ((SESSION_COOKIE, token, True), (CSRF_COOKIE, csrf, False)):
         response.set_cookie(
@@ -110,6 +110,13 @@ async def enroll_mfa(request: Request) -> MfaEnrollResponse:
         resources(request), audit.client_of(request), current(request)
     )
     return MfaEnrollResponse(otpauth_uri=uri, recovery_codes=codes)
+
+
+@router.post("/auth/mfa/disable", status_code=204, response_model=None)
+async def disable_mfa(body: MfaVerifyRequest, request: Request) -> None:
+    await auth.disable_mfa(
+        resources(request), audit.client_of(request), current(request), body.code
+    )
 
 
 async def _limit_by_ip(request: Request, kind: str) -> None:
@@ -219,7 +226,9 @@ async def revoke_session(session_id: UUID, request: Request) -> None:
         )
 
 
-def _me(request: Request, preferences: dict[str, object], locale: str) -> MeOut:
+def _me(
+    request: Request, preferences: dict[str, object], locale: str, mfa_enabled: bool = False
+) -> MeOut:
     ctx = current(request)
     # With a second factor outstanding, reveal nothing about privileges yet.
     complete = ctx.mfa_state == "ok"
@@ -235,6 +244,7 @@ def _me(request: Request, preferences: dict[str, object], locale: str) -> MeOut:
             "clearance_level": ctx.clearance if complete else 0,
             "locale": locale,
             "mfa_state": ctx.mfa_state,
+            "mfa_enabled": mfa_enabled,
             "preferences": preferences if complete else {},
         }
     )
@@ -243,10 +253,15 @@ def _me(request: Request, preferences: dict[str, object], locale: str) -> MeOut:
 @router.get("/users/me")
 async def get_me(request: Request) -> MeOut:
     async with transaction(request) as db:
-        preferences = await db.scalar(
-            select(User.preferences).where(User.id == current(request).user_id)
-        )
-    return _me(request, preferences or {}, current(request).locale)
+        row = (
+            await db.execute(
+                select(User.preferences, User.mfa_enabled).where(
+                    User.id == current(request).user_id
+                )
+            )
+        ).one_or_none()
+    preferences, mfa = (row[0], row[1]) if row else ({}, False)
+    return _me(request, preferences or {}, current(request).locale, mfa)
 
 
 @router.patch("/users/me/preferences")

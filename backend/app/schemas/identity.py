@@ -58,6 +58,7 @@ class MeOut(Response):
     clearance_level: int
     locale: str
     mfa_state: Literal["ok", "verify", "enroll"]
+    mfa_enabled: bool = False
     preferences: dict[str, Any]
 
 

@@ -12,3 +12,6 @@ data:
   EAP_OLLAMA_URL: http://ollama.data.svc:11434
   EAP_SMTP_HOST: smtp.example.com
   EAP_SMTP_PORT: "587"
+  EAP_SMTP_STARTTLS: "true"
+  EAP_PARSER_URL: http://parser:8200
+  EAP_CORS_ORIGINS: '["https://eap.example.com"]'

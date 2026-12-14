@@ -81,11 +81,13 @@ class ConnectorOut(Entity):
     name: str
     kind: str
     enabled: bool
+    config: dict[str, Any] = {}
+    credential_ref: str | None = None
 
 
 class ConnectorWrite(Request):
     name: Name
-    kind: Literal["sharepoint", "gdrive", "onedrive", "api", "db"]
+    kind: Literal["folder", "s3", "sharepoint", "gdrive", "onedrive", "api", "db"]
     config: dict[str, Any]
     credential_ref: Name | None = None
     enabled: bool = True
@@ -134,3 +136,5 @@ class SearchResponse(Response):
     items: list[SearchHit]
     facets: dict[str, dict[str, int]]
     next_cursor: str | None = None
+    # Parts of search that were unavailable, e.g. "vector" (keywords alone were used).
+    degraded: list[str] = []

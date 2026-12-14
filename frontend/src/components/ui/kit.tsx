@@ -30,7 +30,7 @@ export function PageHeader({
           className="relative grid size-12 place-items-center rounded-2xl"
           style={{ background: "linear-gradient(135deg, rgb(124 92 255 / 0.25), rgb(34 211 238 / 0.15))" }}
         >
-          <span className="absolute inset-0 rounded-2xl border border-white/10" />
+          <span className="absolute inset-0 rounded-2xl border border-tint/10" />
           <Icon className="size-5 text-white" aria-hidden />
         </motion.span>
         <div>
@@ -137,7 +137,7 @@ export function EmptyState({ icon: Icon, title, hint }: { icon: LucideIcon; titl
       transition={{ duration: 0.5, ease }}
       className="card flex flex-col items-center gap-3 px-6 py-12 text-center"
     >
-      <span className="grid size-12 place-items-center rounded-2xl bg-white/5" style={{ animation: "float 5s ease-in-out infinite" }}>
+      <span className="grid size-12 place-items-center rounded-2xl bg-tint/5" style={{ animation: "float 5s ease-in-out infinite" }}>
         <Icon className="size-5 text-muted" aria-hidden />
       </span>
       <p className="text-sm font-medium">{title}</p>

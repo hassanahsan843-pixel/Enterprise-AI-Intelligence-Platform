@@ -19,6 +19,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai import workflows as core
+from app.core import reliability
 from app.core.context import RequestContext
 from app.core.db import tenant_session
 from app.core.resources import Resources
@@ -127,7 +128,7 @@ async def create(
             aggregate_type="workflow_run",
             aggregate_id=run.id,
             event_type="workflow.run",
-            payload={"run_id": str(run.id)},
+            payload={"run_id": str(run.id), **reliability.trace_payload()},
         )
     )
     _audit(db, ctx, client, "workflow.start", run.id, {"type": kind})

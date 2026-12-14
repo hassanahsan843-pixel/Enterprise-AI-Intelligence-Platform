@@ -8,6 +8,12 @@ on:
 permissions:
   contents: read
 
+# Third-party actions are pinned to full commit SHAs (the tag is in the comment); Dependabot
+# (.github/dependabot.yml) proposes updates. Scanner images are pinned by version.
+env:
+  TRIVY_IMAGE: aquasec/trivy:0.69.1
+  GITLEAKS_IMAGE: zricethezav/gitleaks:v8.30.1
+
 jobs:
   backend:
     runs-on: ubuntu-latest
@@ -28,8 +34,8 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v5
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
       - run: uv sync --frozen
@@ -40,7 +46,9 @@ jobs:
         run: |
           sudo apt-get update && sudo apt-get install -y tesseract-ocr
           docker compose up -d --wait --wait-timeout 600 s3 clamav
-      - run: uv run pytest
+      - run: uv run pytest --cov --cov-report=json:coverage.json --cov-report=term:skip-covered
+      - name: Coverage floors (total and per critical area)
+        run: uv run python ../scripts/coverage_gate.py coverage.json
       - name: Release gates on the committed evaluation reports
         run: uv run python ../evaluation/gates.py
       - name: OpenAPI spec and ERD are up to date
@@ -53,7 +61,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: mkdir -p evaluation/reports && chmod 777 evaluation/reports
       - run: >-
           docker compose run --build -e EAP_EVAL=1 backend-tools
@@ -65,12 +73,12 @@ jobs:
       run:
         working-directory: services/model-server
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       # Tests use a fake backend, so torch and the models are not installed.
-      - run: pip install fastapi pydantic prometheus-client httpx pytest ruff
+      - run: pip install -c constraints.txt fastapi pydantic prometheus-client httpx pytest ruff
       - run: ruff check . && ruff format --check .
       - run: pytest
 
@@ -80,11 +88,11 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: frontend/package.json
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: pnpm
@@ -92,37 +100,106 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm test
+      - run: pnpm test:coverage
       - run: pnpm build
 
   browser-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       COMPOSE_FILE: docker-compose.yml:docker-compose.e2e.yml
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: docker compose up -d --build --wait --wait-timeout 900
       - name: Create a throwaway tenant
         run: |
           echo "E2E_TENANT=e2e-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_ENV"
           docker compose run --rm seed python -m app.cli.e2e_seed "e2e-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+      # Journeys plus automatic accessibility checks (axe, WCAG 2.2 AA) on every page.
       - run: docker compose run --rm --build e2e
+      # Dynamic scan of the running web app and API. Rules: .zap/rules.tsv.
+      - name: OWASP ZAP baseline scan
+        uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25 # v0.15.0
+        with:
+          target: http://localhost:3000
+          rules_file_name: .zap/rules.tsv
+          allow_issue_writing: false
+          fail_action: true
       - if: failure()
-        run: docker compose logs --tail 200 backend-api worker-ingestion
+        run: docker compose logs --tail 200 backend-api worker-ingestion parser
+
+  # Known vulnerabilities in dependencies, before anything is built.
+  dependency-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Python (backend)
+        working-directory: backend
+        run: |
+          uv export --frozen --no-dev --no-hashes --format requirements-txt -o /tmp/backend.txt
+          uvx pip-audit -r /tmp/backend.txt --no-deps --disable-pip
+      - name: Python (model server)
+        run: uvx pip-audit -r services/model-server/constraints.txt --no-deps --disable-pip
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: frontend/package.json
+      - name: JavaScript (web app)
+        working-directory: frontend
+        run: pnpm audit --audit-level high
+      - name: Licences and configuration (Dockerfiles, Compose, Kubernetes)
+        run: >-
+          docker run --rm -v "$PWD:/src:ro" "$TRIVY_IMAGE" fs --exit-code 1
+          --scanners misconfig,license --severity HIGH,CRITICAL
+          --skip-dirs /src/frontend/node_modules /src
+
+  # Every image: build, scan (fail on fixable HIGH/CRITICAL) and publish an SBOM.
+  images:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: backend, context: backend, target: runtime}
+          - {name: frontend, context: frontend, target: runtime}
+          - {name: model-server, context: services/model-server, target: runtime}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build --target ${{ matrix.target }} -t eap-${{ matrix.name }}:ci ${{ matrix.context }}
+      - name: Vulnerability scan
+        run: >-
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY_IMAGE"
+          image --exit-code 1 --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed
+          eap-${{ matrix.name }}:ci
+      - name: SBOM (CycloneDX)
+        run: >-
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/out" "$TRIVY_IMAGE"
+          image --format cyclonedx --output /out/sbom-${{ matrix.name }}.cdx.json
+          eap-${{ matrix.name }}:ci
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-${{ matrix.name }}
+          path: sbom-${{ matrix.name }}.cdx.json
+
+  kubernetes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Manifests render and match the Kubernetes schemas
+        run: |
+          kubectl kustomize infrastructure/kubernetes/overlays/production > /tmp/rendered.yaml
+          docker run --rm -v /tmp:/tmp ghcr.io/yannh/kubeconform:v0.8.0 -strict -summary /tmp/rendered.yaml
 
   compose:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: docker compose config --quiet
 
   secrets-scan:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: docker run --rm -v "$PWD:/repo" "$GITLEAKS_IMAGE" git /repo --redact --verbose

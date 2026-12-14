@@ -11,6 +11,9 @@ services:
   backend-api:
     environment:
       EAP_OLLAMA_URL: http://fake-llm:11434
+      # The journeys and the accessibility checks sign the same people in more than 5 times a
+      # minute; the limit itself is covered by the backend tests.
+      EAP_LOGIN_ATTEMPTS_PER_MINUTE: "60"
     depends_on:
       fake-llm:
         condition: service_started

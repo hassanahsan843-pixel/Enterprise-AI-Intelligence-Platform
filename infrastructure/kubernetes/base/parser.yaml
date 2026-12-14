@@ -1,0 +1,43 @@
+# Parses uploaded files, isolated: only the ingestion worker may connect, it may connect to
+# nothing (see network.yaml), it gets no secrets, no service account token and no writable
+# filesystem except a small /tmp.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: parser}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: parser}}
+  template:
+    metadata: {labels: {app: parser}}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: parser
+          image: eap-backend
+          command: ["uvicorn", "app.ingestion.parser_service:app", "--host", "0.0.0.0", "--port", "8200", "--no-access-log"]
+          env:
+            - {name: PARSER_LANGUAGES, value: eng}
+            - {name: PARSER_TIMEOUT_SECONDS, value: "120"}
+            - {name: PARSER_MEMORY_MB, value: "1536"}
+          ports: [{containerPort: 8200}]
+          readinessProbe: {httpGet: {path: /healthz, port: 8200}, periodSeconds: 10}
+          livenessProbe: {httpGet: {path: /healthz, port: 8200}, periodSeconds: 20}
+          resources:
+            requests: {cpu: 500m, memory: 1Gi}
+            limits: {cpu: "2", memory: 2Gi, ephemeral-storage: 1Gi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts: [{name: tmp, mountPath: /tmp}]
+      volumes:
+        - {name: tmp, emptyDir: {sizeLimit: 512Mi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: parser}
+spec:
+  selector: {app: parser}
+  ports: [{port: 8200, targetPort: 8200}]

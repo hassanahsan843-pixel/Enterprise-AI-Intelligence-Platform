@@ -31,3 +31,81 @@ spec:
     - from:
         - podSelector: {matchExpressions: [{key: app, operator: In, values: [backend-api, worker-ingestion]}]}
       ports: [{port: 8100}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: parser-from-ingestion-only}
+spec:
+  podSelector: {matchLabels: {app: parser}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: worker-ingestion}}}]
+      ports: [{port: 8200}]
+---
+# Egress. Nothing leaves a pod unless allowed below. The parser is allowed nothing at all,
+# not even DNS.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: default-deny-egress}
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: dns-except-parser}
+spec:
+  podSelector: {matchExpressions: [{key: app, operator: NotIn, values: [parser]}]}
+  policyTypes: [Egress]
+  egress:
+    - to: [{namespaceSelector: {}, podSelector: {matchLabels: {k8s-app: kube-dns}}}]
+      ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: web-to-api}
+spec:
+  podSelector: {matchLabels: {app: frontend}}
+  policyTypes: [Egress]
+  egress:
+    - to: [{podSelector: {matchLabels: {app: backend-api}}}]
+      ports: [{port: 8000}]
+---
+# The API and workers reach the data services in the "data" namespace, the model server, and
+# managed services outside the cluster over TLS ports only (database, S3, AMQPS, SMTP).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: backend-egress}
+spec:
+  podSelector:
+    matchExpressions: [{key: app, operator: In, values: [backend-api, worker-ingestion, worker-default, outbox-relay, migrate]}]
+  policyTypes: [Egress]
+  egress:
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: data}}}]
+      ports: [{port: 5432}, {port: 6379}, {port: 5671}, {port: 5672}, {port: 3310}, {port: 11434}]
+    - to: [{podSelector: {matchLabels: {app: model-server}}}]
+      ports: [{port: 8100}]
+    - to: [{ipBlock: {cidr: 0.0.0.0/0, except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16]}}]
+      ports: [{port: 443}, {port: 5432}, {port: 5671}, {port: 587}, {port: 465}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: ingestion-to-parser}
+spec:
+  podSelector: {matchLabels: {app: worker-ingestion}}
+  policyTypes: [Egress]
+  egress:
+    - to: [{podSelector: {matchLabels: {app: parser}}}]
+      ports: [{port: 8200}]
+---
+# The model server only fetches model weights at start-up (https). Bake them into the image to
+# remove even that.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: models-egress}
+spec:
+  podSelector: {matchLabels: {app: model-server}}
+  policyTypes: [Egress]
+  egress:
+    - to: [{ipBlock: {cidr: 0.0.0.0/0, except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16]}}]
+      ports: [{port: 443}]

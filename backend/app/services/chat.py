@@ -9,7 +9,7 @@ import asyncio
 import json
 import re
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from datetime import date
 from string import Template
 from typing import Any
@@ -20,10 +20,10 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.ai import citations, guardrails, llm
+from app.ai import citations, guardrails, llm, routing
 from app.ai.retrieval import engine
-from app.ai.retrieval.types import Config, Result, Source
-from app.core import telemetry
+from app.ai.retrieval.types import Config, Filters, Result, Source
+from app.core import reliability, telemetry
 from app.core.context import RequestContext
 from app.core.db import tenant_session
 from app.core.resources import Resources
@@ -38,7 +38,7 @@ from app.models.platform import (
     UsageRecord,
 )
 from app.schemas.chat import CitationOut, MessageOut
-from app.services import audit, models, permissions, sessions
+from app.services import audit, library, models, permissions, sessions
 from app.services.audit import Client
 
 log = structlog.get_logger()
@@ -102,7 +102,7 @@ async def tail(
     key = _stream(ctx.tenant_id, message_id)
     idle = 0
     while True:
-        batches: Any = await res.redis.xread({key: last_id}, block=KEEP_ALIVE_MS, count=100)
+        batches: Any = await res.redis_stream.xread({key: last_id}, block=KEEP_ALIVE_MS, count=100)
         if not batches:
             if not await res.redis.exists(key) or idle * KEEP_ALIVE_MS > STALE_SECONDS * 1000:
                 # Expired, or the process generating it died: answer from the database.
@@ -227,16 +227,27 @@ async def message_outs(
 
 
 async def _check_quota(db: AsyncSession, ctx: RequestContext) -> None:
+    """The tenant's monthly budgets, in tokens and in money. Row-level security limits the
+    sums to this tenant's usage."""
     quota = await db.get(TenantQuota, ctx.tenant_id)
-    if quota is None or quota.monthly_token_limit is None:
+    if quota is None or (
+        quota.monthly_token_limit is None and quota.monthly_cost_limit_usd is None
+    ):
         return
-    used = await db.scalar(
-        select(
-            func.coalesce(func.sum(UsageRecord.input_tokens + UsageRecord.output_tokens), 0)
-        ).where(UsageRecord.created_at >= func.date_trunc("month", func.now()))
-    )
-    if int(used or 0) >= quota.monthly_token_limit:
+    tokens, cost = (
+        await db.execute(
+            select(
+                func.coalesce(func.sum(UsageRecord.input_tokens + UsageRecord.output_tokens), 0),
+                func.coalesce(func.sum(UsageRecord.cost_usd), 0),
+            ).where(UsageRecord.created_at >= func.date_trunc("month", func.now()))
+        )
+    ).one()
+    if quota.monthly_token_limit is not None and int(tokens) >= quota.monthly_token_limit:
         raise HTTPException(429, "The monthly usage limit has been reached")
+    if quota.monthly_cost_limit_usd is not None and float(cost) >= float(
+        quota.monthly_cost_limit_usd
+    ):
+        raise HTTPException(429, "The monthly spending limit has been reached")
 
 
 async def start(
@@ -246,13 +257,45 @@ async def start(
     conversation_id: uuid.UUID,
     question: str,
     client_message_id: str,
+    regenerate: uuid.UUID | None = None,
 ) -> uuid.UUID:
     """Record the question and begin answering. Sending the same client_message_id again
-    returns the answer already under way."""
+    returns the answer already under way. With `regenerate`, that earlier answer's question
+    is answered again as a new message, and no question is added."""
     question = guardrails.clean(question)
-    if not question:
+    if not question and regenerate is None:
         raise HTTPException(422, "The message is empty")
     reply_key = f"reply:{client_message_id}"
+    # Claimed before any work: a full process refuses at once rather than queueing.
+    release = reliability.lane("answers").take(res.settings.max_concurrent_answers)
+    try:
+        return await _start(
+            res,
+            ctx,
+            client,
+            conversation_id,
+            question,
+            client_message_id,
+            regenerate,
+            reply_key,
+            release,
+        )
+    except BaseException:
+        release()
+        raise
+
+
+async def _start(
+    res: Resources,
+    ctx: RequestContext,
+    client: Client,
+    conversation_id: uuid.UUID,
+    question: str,
+    client_message_id: str,
+    regenerate: uuid.UUID | None,
+    reply_key: str,
+    release: Callable[[], None],
+) -> uuid.UUID:
 
     async def existing(db: AsyncSession) -> uuid.UUID | None:
         found: uuid.UUID | None = await db.scalar(
@@ -267,26 +310,42 @@ async def start(
         async with tenant_session(res.sessions, ctx.tenant_id, ctx.user_id) as db:
             conversation = await own_conversation(db, ctx, conversation_id)
             if previous := await existing(db):
+                release()
                 return previous
             await _check_quota(db, ctx)
-            history = list(
-                await db.scalars(
-                    select(Message.content)
-                    .where(Message.conversation_id == conversation_id, Message.role == "user")
-                    .order_by(Message.id.desc())
-                    .limit(3)
-                )
-            )[::-1]
-            db.add(
-                Message(
-                    tenant_id=ctx.tenant_id,
-                    conversation_id=conversation_id,
-                    client_message_id=client_message_id,
-                    role="user",
-                    content=question,
-                )
+            asked = select(Message).where(
+                Message.conversation_id == conversation_id, Message.role == "user"
             )
-            await db.flush()
+            if regenerate is not None:
+                earlier = await own_message(db, ctx, regenerate)
+                if earlier.conversation_id != conversation_id or earlier.role != "assistant":
+                    raise HTTPException(422, "Only an answer can be regenerated")
+                if earlier.status == "streaming":
+                    raise HTTPException(409, "The answer is still being written")
+                original = await db.scalar(
+                    asked.where(Message.id < earlier.id).order_by(Message.id.desc()).limit(1)
+                )
+                if original is None:
+                    raise HTTPException(422, "There is no question to answer again")
+                question, asked = original.content, asked.where(Message.id < original.id)
+            history = [
+                m.content for m in await db.scalars(asked.order_by(Message.id.desc()).limit(3))
+            ][::-1]
+            filters = Filters()
+            if conversation.workspace_id is not None:
+                workspace = await library.own_workspace(db, ctx, conversation.workspace_id)
+                filters = library.filters_of(workspace.document_filter)
+            if regenerate is None:
+                db.add(
+                    Message(
+                        tenant_id=ctx.tenant_id,
+                        conversation_id=conversation_id,
+                        client_message_id=client_message_id,
+                        role="user",
+                        content=question,
+                    )
+                )
+                await db.flush()
             answer = Message(
                 tenant_id=ctx.tenant_id,
                 conversation_id=conversation_id,
@@ -305,12 +364,14 @@ async def start(
     except IntegrityError:
         async with tenant_session(res.sessions, ctx.tenant_id, ctx.user_id) as db:
             if previous := await existing(db):
+                release()
                 return previous
         raise
-    run = Run(res, ctx, client, conversation_id, answer_id, question, history)
+    run = Run(res, ctx, client, conversation_id, answer_id, question, history, filters)
     task = asyncio.create_task(run.execute())
     res.tasks.add(task)
     task.add_done_callback(res.tasks.discard)
+    task.add_done_callback(lambda _: release())
     return answer_id
 
 
@@ -356,8 +417,10 @@ class Run:
         message_id: uuid.UUID,
         question: str,
         history: list[str],
+        filters: Filters | None = None,
     ) -> None:
         self.res, self.ctx, self.client = res, ctx, client
+        self.filters = filters or Filters()
         self.conversation_id, self.message_id = conversation_id, message_id
         self.question, self.history = question, history
         self.events = Writer(res, ctx.tenant_id, message_id)
@@ -366,6 +429,7 @@ class Run:
         self.sources: list[Source] = []
         self.kept: list[citations.Checked] = []
         self.dropped = 0
+        self.conflicted = False  # another source disagrees with a released sentence
         self.usage = llm.Usage()
         self.model: ModelRegistry | None = None
         self.prompt_id: uuid.UUID | None = None
@@ -408,7 +472,7 @@ class Run:
         await self.events.send("status", {"stage": "retrieving"})
         self.query = await self.rewrite()
         self.result = await engine.retrieve(
-            self.res, self.ctx, self.query, config=RETRIEVAL, as_of=date.today()
+            self.res, self.ctx, self.query, self.filters, config=RETRIEVAL, as_of=date.today()
         )
         self.sources = await self.safe_sources(self.result.selected)
         await self.events.send("retrieval_complete", {"source_count": len(self.sources)})
@@ -437,7 +501,7 @@ class Run:
             usable = await models.candidates(db, self.res.settings, local_only=True)
         if not usable:
             return fallback
-        model, provider = usable[0]
+        model, provider = routing.route(usable, "fast")[0]  # a short rewrite needs no depth
         earlier = "\n".join(f"- {q}" for q in self.history)
         prompt = (
             "Rewrite the last question so it can be understood on its own. Reply with the "
@@ -546,6 +610,9 @@ class Run:
             usable = await models.candidates(db, self.res.settings, local_only)
         if not usable:
             return "no_eligible_model"
+        tier = routing.tier_for(self.question, len({s.candidate.document_id for s in self.sources}))
+        usable = routing.route(usable, tier)
+        log.info("model_routed", tier=tier, model=usable[0][0].model_name)
         await self.events.send("status", {"stage": "generating"})
         passages = [
             citations.Passage(s.label, f"{' > '.join(s.candidate.section)}\n{s.content}")
@@ -566,6 +633,7 @@ class Run:
                 self.dropped += 1
                 return
             separator = " " if self.kept else ""
+            self.conflicted = self.conflicted or bool(checked.conflicts)
             self.kept.append(checked)
             await self.events.send("answer_delta", {"text": separator + checked.text})
 
@@ -612,7 +680,7 @@ class Run:
         cited = [s for s in self.sources if s.label in used]
         confidence = None
         if status == "complete" and self.kept:
-            confidence = "partial" if self.dropped else "supported"
+            confidence = "partial" if self.dropped or self.conflicted else "supported"
         out: list[CitationOut] = []
         async with self.session() as db:
             # Access may have changed while the model was writing.

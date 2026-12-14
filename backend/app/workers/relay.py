@@ -17,13 +17,16 @@ IDLE_SECONDS = 0.5
 
 
 def dispatch(tenant_id: UUID, event_type: str, payload: dict[str, Any]) -> None:
+    # The request that caused the event, so the worker logs under its ID.
+    trace = payload.get("request_id")
+    tenant = str(tenant_id)
     if event_type == "ingest.stage":
         actor = ingestion.STAGE_ACTORS.get(payload["stage"], ingestion.default_stage)
-        actor.send(str(tenant_id), payload["version_id"], payload["stage"])
+        actor.send(tenant, payload["version_id"], payload["stage"], trace)
     elif event_type == "document.delete":
-        ingestion.purge_document.send(str(tenant_id), payload["document_id"])
+        ingestion.purge_document.send(tenant, payload["document_id"], trace)
     elif event_type == "workflow.run":
-        default.run_workflow.send(str(tenant_id), payload["run_id"])
+        default.run_workflow.send(tenant, payload["run_id"], trace)
     else:
         log.warning("unknown_event", event_type=event_type)
 

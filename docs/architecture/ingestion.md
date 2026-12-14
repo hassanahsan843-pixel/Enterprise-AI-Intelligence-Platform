@@ -15,8 +15,12 @@ A document is searchable only after `publish`, which switches versions in one tr
   from `POST /api/v1/admin/pipelines/jobs/{id}/retry`.
 - Files with malware, zip bombs, password protection or content that does not match their name
   go to the quarantine bucket.
-- Parsers run in a child process with CPU, memory and time limits and without credentials. The
-  child can still reach the network: isolate the worker's egress in production.
+- Parsers run in a separate parser service (`app/ingestion/parser_service.py`): the worker
+  streams the file to it and receives the text. The service is on a network only the worker can
+  reach and with no route out (Compose `internal` network; Kubernetes ingress and egress
+  policies), holds no credentials, runs as an unprivileged user with no capabilities on a
+  read-only filesystem, and still parses each file in a child process with CPU, memory and time
+  limits.
 - Without a virus scanner, files wait. They are never accepted unscanned.
 - Access, classification and deletion changes update search rows in the same transaction.
 
@@ -43,7 +47,7 @@ detected.
 
 | Item | Note |
 |---|---|
-| Connectors (SharePoint, Drive, API, folder) | routes return 501 |
+| Cloud connectors (SharePoint, Drive, OneDrive, API, database) | configurable; sync refused (422) without credentials and network. Folder (under `EAP_CONNECTOR_ROOT`) and S3 (buckets in `EAP_CONNECTOR_BUCKETS`) connectors sync incrementally by SHA-256 |
 | LLM or model-based classification | Phase 11; type is guessed from the title |
 | Parent-child and semantic chunking | compare during retrieval evaluation |
 | Redacting sensitive text in the index | later |

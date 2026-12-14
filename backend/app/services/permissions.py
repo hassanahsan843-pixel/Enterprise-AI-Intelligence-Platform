@@ -32,7 +32,6 @@ from sqlalchemy.types import Text
 from app.core.context import Subject
 from app.domain import policy
 from app.domain.lifecycle import DocumentStatus, is_retrievable
-from app.domain.principals import document_principals
 from app.models.documents import Chunk, Document, DocumentAcl
 from app.models.identity import AccessPolicy
 
@@ -192,13 +191,3 @@ async def filter_documents(db: AsyncSession, subject: Subject, ids: Sequence[UUI
     rules = await load_rules(db)
     query = select(Document.id).where(Document.id.in_(ids), *document_filter(subject, rules))
     return set(await db.scalars(query))
-
-
-async def can_access_document(db: AsyncSession, subject: Subject, document: Document) -> bool:
-    rows = await db.execute(
-        select(DocumentAcl.principal_type, DocumentAcl.principal_id).where(
-            DocumentAcl.document_id == document.id
-        )
-    )
-    principals = document_principals(document.owner_id, ((k, i) for k, i in rows))
-    return is_readable(subject, document, principals, await load_rules(db))

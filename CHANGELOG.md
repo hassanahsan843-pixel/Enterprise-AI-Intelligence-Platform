@@ -1,5 +1,53 @@
 # Changelog
 
+## Unreleased: engineering audit follow-up (2026-12-13)
+
+No paid service, deployment or new model download; only free development and security tools.
+
+### Added
+- Every API route is implemented (no 501 left): workspaces, saved prompts, bookmarks,
+  conversation sharing (by user, group, department or email), pin and archive, chat export
+  (Markdown, DOCX, PDF, JSON), regenerate, prompt versions with evaluation-gated activation,
+  evaluation datasets and runs, folder and S3 connectors with incremental sync. Cloud
+  connectors can be configured but refuse to sync without credentials.
+- Chat page: Markdown answers (no HTML injected), copy/bookmark/regenerate, workspaces,
+  Recent/Archived/Shared lists, rename/pin/archive/share/export/delete, saved prompts.
+- Light theme with a System/Light/Dark switch; MFA management (enrol, recovery codes,
+  disable) in Settings; admin pages for connectors, prompts, datasets and evaluations.
+- Rule-based entailment citation verifier (numbers, units, bounds, negation, modality,
+  quantifiers, opposites, swapped roles) with an adversarial claim set.
+- Generated 500-document, 1,000-question evaluation set with val/test splits.
+- Real tokenizer (`/tokenize` on the model server) for chunk budgets; re-index command.
+- Separate, versioned keys per purpose with rotation (`app.cli.rotate_keys`).
+- Parsing in an isolated parser service with no network route and no credentials.
+- Content-Security-Policy with per-request nonces.
+- Reliability: per-process bounds on concurrent answers and searches (503 + Retry-After),
+  circuit breakers on the model server and parser, keyword fallback when query embedding
+  fails or is slow (`degraded` in the search response), monthly cost budgets (429), request
+  ids carried into the queue workers, `Server-Timing` on search.
+- Load test with per-user accounts and a soak mode, chaos script, backup and restore drill
+  (`infrastructure/scripts/drill.py`, with object-store backup and checksum verification),
+  `app.cli.load_seed`. Results in `docs/testing`.
+- Document type classifier with hand-written backpropagation (`app/ml/doctype.py`), used only
+  when confident; model routing by question difficulty (`params.tier`). See `docs/ml`.
+- Large retrieval evaluation run with reranking: reranking lifts MRR 0.985 → 0.996 and is a
+  better "no answer" signal, at 15× the CPU latency; it stays off by default.
+- CI: coverage floors, dependency and image scanning, ZAP baseline, accessibility checks
+  (axe, `frontend/e2e/accessibility.spec.ts`), release workflow with signed images and SBOM (never run: nothing is deployed).
+
+### Fixed
+- Search spent ~350 ms of CPU per request comparing vectors in Python on the event loop,
+  which stalled every other request under load (search p50 5.3 s at 25 users, now 0.23 s).
+- With Redis unreachable, requests hung for 30 s and failed with 500; now 503 after 2 s.
+- Bookmarks listed messages from conversations the user could no longer read.
+- Over-long chunks could fail ingestion when one re-split was not enough.
+- The stale-document query for re-indexing raised an auto-correlation error.
+- The chat page scrolled sideways on phones.
+- Follow-up question rewriting now uses the fast model, not whichever model was listed first.
+- The browser journey test still looked for the old "[S1]" text after citations became
+  superscripts, and the browser tests ran into the 5-per-minute sign-in limit (raised for the
+  test stack only).
+
 ## Unreleased
 
 ### Added

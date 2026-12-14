@@ -1,5 +1,6 @@
 import asyncio
 import smtplib
+import ssl
 from email.message import EmailMessage
 
 import structlog
@@ -10,7 +11,18 @@ log = structlog.get_logger()
 
 
 def _send(settings: Settings, message: EmailMessage) -> None:
-    with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=10) as smtp:
+    context = ssl.create_default_context()
+    if settings.smtp_port == 465:
+        smtp: smtplib.SMTP = smtplib.SMTP_SSL(
+            settings.smtp_host, settings.smtp_port, timeout=10, context=context
+        )
+    else:
+        smtp = smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=10)
+    with smtp:
+        if settings.smtp_starttls and settings.smtp_port != 465:
+            smtp.starttls(context=context)  # verifies the certificate and host name
+        if settings.smtp_username and settings.smtp_password:
+            smtp.login(settings.smtp_username, settings.smtp_password.get_secret_value())
         smtp.send_message(message)
 
 

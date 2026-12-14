@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from app.schemas.common import Entity, LongText, Name, Request, Response
 
@@ -43,6 +43,14 @@ class ModelWrite(Request):
     status: Literal["candidate", "active", "deprecated"] = "candidate"
     is_default: bool = False
 
+    @field_validator("params")
+    @classmethod
+    def _known_tier(cls, value: dict[str, Any]) -> dict[str, Any]:
+        # A misspelt tier would be ignored silently by routing (app.ai.routing).
+        if "tier" in value and value["tier"] not in ("fast", "strong"):
+            raise ValueError('tier must be "fast" or "strong"')
+        return value
+
 
 class PromptOut(Entity):
     key: str
@@ -67,10 +75,20 @@ class DatasetOut(Entity):
     category_counts: dict[str, int]
 
 
+class EvalCaseIn(Request):
+    category: Name
+    question: str = Field(min_length=1, max_length=2000)
+    expected_doc_ids: list[UUID] = Field([], max_length=20)
+    expected_answer: str | None = Field(None, max_length=4000)
+    must_abstain: bool = False
+    persona_user_id: UUID | None = None
+    tags: list[Name] = Field([], max_length=20)
+
+
 class DatasetCreate(Request):
     name: Name
     version: int = Field(ge=1)
-    storage_key: str
+    cases: list[EvalCaseIn] = Field(min_length=1, max_length=2000)
 
 
 class EvalRunRequest(Request):

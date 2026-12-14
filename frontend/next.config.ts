@@ -6,6 +6,7 @@ const apiUrl = process.env.API_INTERNAL_URL ?? "http://localhost:8000";
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), geolocation=(), microphone=(self)" },
@@ -21,8 +22,22 @@ const nextConfig: NextConfig = {
       { source: "/backend/healthz", destination: `${apiUrl}/healthz` },
     ];
   },
+  async redirects() {
+    // A plain redirect with no page body (ZAP "big redirect").
+    return [{ source: "/", destination: "/chat", permanent: false }];
+  },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    // Pages get a per-request policy with a nonce (src/proxy.ts). Files the proxy skips are
+    // never documents, so they get a policy that allows nothing at all.
+    const locked = [
+      { key: "Content-Security-Policy", value: "default-src 'none'; frame-ancestors 'none'" },
+    ];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      { source: "/_next/static/:path*", headers: locked },
+      { source: "/favicon.ico", headers: locked },
+      { source: "/robots.txt", headers: locked },
+    ];
   },
 };
 

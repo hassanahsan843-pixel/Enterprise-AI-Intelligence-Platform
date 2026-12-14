@@ -12,7 +12,8 @@ CRUD = ("users", "roles", "departments", "groups", "policies", "tenants")
 
 PLANNED = """
 POST /auth/login | POST /auth/logout | POST /auth/refresh | POST /auth/mfa/verify
-POST /auth/mfa/enroll | POST /auth/password/forgot | POST /auth/password/reset
+POST /auth/mfa/enroll | POST /auth/mfa/disable | POST /auth/password/forgot
+POST /auth/password/reset
 GET /auth/oidc/{}/login | GET /auth/oidc/{}/callback | GET /auth/sessions
 DELETE /auth/sessions/{} | GET /users/me | PATCH /users/me/preferences
 GET /admin/settings | PATCH /admin/settings | GET /admin/quotas | PATCH /admin/quotas

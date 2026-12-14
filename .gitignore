@@ -26,3 +26,6 @@ Thumbs.db
 .vscode/
 .idea/
 test-results/
+
+# Backup drills (infrastructure/scripts/drill.py)
+backups/

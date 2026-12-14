@@ -1,11 +1,22 @@
 "use client";
 
 import { motion } from "motion/react";
-import { AlertTriangle, BookOpen, Bot, ChevronRight, ThumbsDown, ThumbsUp } from "lucide-react";
+import {
+  AlertTriangle,
+  Bookmark,
+  BookOpen,
+  Bot,
+  ChevronRight,
+  Copy,
+  RefreshCw,
+  ThumbsDown,
+  ThumbsUp,
+} from "lucide-react";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 
+import { Markdown } from "@/components/chat/markdown";
 import { ease } from "@/components/ui/motion";
 import { apiFetch } from "@/lib/api";
 
@@ -52,7 +63,7 @@ function Passage({ documentId, page }: { documentId: string; page: number }) {
         <motion.p
           initial={{ opacity: 0, height: 0 }}
           animate={{ opacity: 1, height: "auto" }}
-          className="mt-2 max-h-60 overflow-y-auto rounded-xl border border-border bg-black/20 p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-muted"
+          className="mt-2 max-h-60 overflow-y-auto rounded-xl border border-border bg-tint/5 p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-muted"
         >
           {preview.data.text}
         </motion.p>
@@ -83,7 +94,7 @@ function Rating({ messageId }: { messageId: string }) {
             whileTap={{ scale: 0.85 }}
             aria-pressed={sent === rating}
             onClick={() => void rate(rating)}
-            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 transition hover:bg-white/5 hover:text-foreground aria-pressed:bg-primary/15 aria-pressed:font-semibold aria-pressed:text-foreground"
+            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 transition hover:bg-tint/5 hover:text-foreground aria-pressed:bg-primary/15 aria-pressed:font-semibold aria-pressed:text-foreground"
           >
             <Icon className="size-3.5" aria-hidden />
             {rating === "up" ? "Helpful" : "Not helpful"}
@@ -106,7 +117,65 @@ export function Avatar() {
   );
 }
 
-export function Bubble({ message }: { message: Message }) {
+/** Copy, bookmark and regenerate. Bookmarks are listed in the chat sidebar. */
+function Actions({
+  message,
+  bookmarked,
+  onBookmark,
+  onRegenerate,
+}: {
+  message: Message;
+  bookmarked?: boolean;
+  onBookmark?: (id: string, on: boolean) => void;
+  onRegenerate?: (id: string) => void;
+}) {
+  const [copied, setCopied] = useState(false);
+  const button =
+    "inline-flex items-center gap-1.5 rounded-lg px-2 py-1 transition hover:bg-tint/5 hover:text-foreground";
+  return (
+    <p className="flex flex-wrap gap-1 text-xs text-muted">
+      <button
+        type="button"
+        className={button}
+        onClick={() => {
+          void navigator.clipboard?.writeText(message.content);
+          setCopied(true);
+        }}
+      >
+        <Copy className="size-3.5" aria-hidden />
+        {copied ? "Copied" : "Copy"}
+      </button>
+      {onBookmark && (
+        <button
+          type="button"
+          className={`${button} aria-pressed:text-foreground`}
+          aria-pressed={bookmarked}
+          onClick={() => onBookmark(message.id, !bookmarked)}
+        >
+          <Bookmark className={`size-3.5 ${bookmarked ? "fill-current" : ""}`} aria-hidden />
+          {bookmarked ? "Bookmarked" : "Bookmark"}
+        </button>
+      )}
+      {onRegenerate && (
+        <button type="button" className={button} onClick={() => onRegenerate(message.id)}>
+          <RefreshCw className="size-3.5" aria-hidden />
+          Regenerate
+        </button>
+      )}
+    </p>
+  );
+}
+
+export type BubbleProps = {
+  message: Message;
+  bookmarked?: boolean;
+  onBookmark?: (id: string, on: boolean) => void;
+  onRegenerate?: (id: string) => void;
+  /** Shared conversations are read-only: no rating or regenerating. */
+  readOnly?: boolean;
+};
+
+export function Bubble({ message, bookmarked, onBookmark, onRegenerate, readOnly }: BubbleProps) {
   const mine = message.role === "user";
   if (mine) {
     return (
@@ -131,7 +200,7 @@ export function Bubble({ message }: { message: Message }) {
       <Avatar />
       <div className="min-w-0 flex-1 space-y-3">
         <div className="card rounded-2xl rounded-tl-md px-4 py-3">
-          <p className="leading-relaxed whitespace-pre-wrap">{message.content}</p>
+          <Markdown text={message.content} />
           {message.confidence === "partial" && (
             <p className="mt-2 flex items-center gap-1.5 text-xs text-warning">
               <AlertTriangle className="size-3.5" aria-hidden />
@@ -144,7 +213,7 @@ export function Bubble({ message }: { message: Message }) {
           <ul className="space-y-1.5 text-xs">
             {message.citations.map((citation) => (
               <li key={citation.marker}>
-                <details className="group rounded-xl border border-border bg-white/[0.02] px-3 py-2 transition open:bg-white/[0.04]">
+                <details className="group rounded-xl border border-border bg-tint/[0.02] px-3 py-2 transition open:bg-tint/[0.04]">
                   <summary className="flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
                     <ChevronRight className="size-3.5 shrink-0 text-muted transition-transform group-open:rotate-90" aria-hidden />
                     <span className="min-w-0 truncate">
@@ -160,7 +229,15 @@ export function Bubble({ message }: { message: Message }) {
             ))}
           </ul>
         )}
-        <Rating messageId={message.id} />
+        <div className="flex flex-wrap items-center gap-1">
+          {!readOnly && <Rating messageId={message.id} />}
+          <Actions
+            message={message}
+            bookmarked={bookmarked}
+            onBookmark={onBookmark}
+            onRegenerate={readOnly || message.status === "streaming" ? undefined : onRegenerate}
+          />
+        </div>
       </div>
     </motion.article>
   );

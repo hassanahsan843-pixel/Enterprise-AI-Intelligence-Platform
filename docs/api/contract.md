@@ -1,7 +1,14 @@
 # API contract
 
-Machine-readable: [openapi.json](openapi.json). Sign-in, organization administration,
-audit logs, documents and pipeline administration work. Other routes check permissions, validate input and return **501**.
+Machine-readable: [openapi.json](openapi.json). Every route is implemented; none answers 501.
+Connectors of the cloud kinds (SharePoint, Google Drive, OneDrive, API, database) can be
+configured, but their sync answers 422: they need credentials and network access this
+installation does not have. Folder and S3 connectors sync.
+
+Overload and outages: a full process answers **503** with `Retry-After` (answers and searches
+are bounded per process); an unreachable Redis or a dependency whose circuit breaker is open
+answers 503 too. Search reports `degraded: ["vector"]` when it fell back to keywords and
+`["rerank"]` when reranking was skipped, and sends stage times in `Server-Timing`.
 
 All routes except sign-in, password reset and SSO need the session cookie; writes also need
 `X-CSRF-Token`. See [security](../architecture/security.md).

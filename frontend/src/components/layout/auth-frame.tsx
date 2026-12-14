@@ -34,7 +34,7 @@ export function AuthFrame({ children }: { children: ReactNode }) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.1 }}
-            className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-muted"
+            className="mb-5 inline-flex items-center gap-2 rounded-full border border-tint/10 bg-tint/5 px-3 py-1 text-xs text-muted"
           >
             <Sparkles className="size-3.5 text-accent" aria-hidden />
             <span className="shiny-text">Grounded intelligence for your company</span>
@@ -65,7 +65,7 @@ export function AuthFrame({ children }: { children: ReactNode }) {
                 transition={{ delay: 0.85 + index * 0.12, duration: 0.5, ease }}
                 className="card flex items-center gap-4 rounded-xl p-4"
               >
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/5">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-tint/5">
                   <Icon className="size-4 text-accent" aria-hidden />
                 </span>
                 <span>

@@ -145,7 +145,7 @@ export function LoginForm() {
 
           {step === "enroll" && !enrollment && (
             <motion.div key="enroll" {...swap} className="space-y-4 text-sm">
-              <div className="flex items-start gap-3 rounded-xl border border-border bg-white/5 p-4">
+              <div className="flex items-start gap-3 rounded-xl border border-border bg-tint/5 p-4">
                 <ShieldCheck className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden />
                 <p>Your account needs a second factor. You will need an authenticator app.</p>
               </div>
@@ -160,12 +160,12 @@ export function LoginForm() {
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-3 text-sm">
             <p>
               Add this key to your authenticator app:{" "}
-              <code className="rounded-md bg-white/5 px-1.5 py-0.5 font-mono text-accent break-all">{secret}</code>
+              <code className="rounded-md bg-tint/5 px-1.5 py-0.5 font-mono text-accent break-all">{secret}</code>
             </p>
             <p className="text-muted">Store these recovery codes somewhere safe. They are shown only once.</p>
             <ul className="grid grid-cols-2 gap-1.5 font-mono text-xs">
               {enrollment.recovery_codes.map((code) => (
-                <li key={code} className="rounded-lg border border-border bg-white/5 px-2 py-1.5 text-center">
+                <li key={code} className="rounded-lg border border-border bg-tint/5 px-2 py-1.5 text-center">
                   {code}
                 </li>
               ))}

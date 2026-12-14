@@ -10,23 +10,26 @@ from datetime import date, timedelta
 from typing import Any
 
 from fastapi import HTTPException, UploadFile
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 from uuid6 import uuid7
 
+from app.core import reliability
 from app.core.context import RequestContext
 from app.core.db import tenant_session
 from app.core.resources import Resources
+from app.domain.lifecycle import PROCESSING, transition
 from app.domain.lifecycle import DocumentStatus as S
-from app.domain.lifecycle import transition
 from app.domain.principals import document_principals
 from app.ingestion import formats, services
+from app.ingestion.chunking import DEFAULT_CHUNKER
 from app.ingestion.errors import Rejected
 from app.ingestion.pipeline import stage_event, sync_document_status
-from app.models.documents import Chunk, Document, DocumentAcl, DocumentVersion
+from app.models.documents import Chunk, ChunkEmbeddingBgeM3, Document, DocumentAcl, DocumentVersion
 from app.models.identity import Department, Group, Role, TenantQuota, User
-from app.models.platform import IdempotencyKey, OutboxEvent
+from app.models.platform import IdempotencyKey, ModelRegistry, OutboxEvent
 from app.schemas.documents import AclEntry, DocumentAccepted
 from app.services import audit, permissions, sessions
 from app.services.audit import Client
@@ -331,29 +334,97 @@ async def delete_document(db: AsyncSession, ctx: RequestContext, document: Docum
             aggregate_type="document",
             aggregate_id=document.id,
             event_type="document.delete",
-            payload={"document_id": str(document.id)},
+            payload={"document_id": str(document.id), **reliability.trace_payload()},
         )
     )
 
 
-async def reprocess(db: AsyncSession, ctx: RequestContext, document: Document) -> None:
-    """Run the latest file through the pipeline again as a new version, so the published
-    one stays searchable until the new one is ready."""
+async def _rerun(db: AsyncSession, document: Document, by: uuid.UUID) -> None:
     latest = await latest_version(db, document.id)
     if latest.status not in (S.PUBLISHED, S.FAILED):
         raise HTTPException(409, "The document is still processing or was rejected")
     version = DocumentVersion(
         id=uuid7(),
-        tenant_id=ctx.tenant_id,
+        tenant_id=document.tenant_id,
         document_id=document.id,
         version_no=latest.version_no + 1,
         sha256=latest.sha256,
         mime_type=latest.mime_type,
         size_bytes=latest.size_bytes,
         storage_key=latest.storage_key,
-        uploaded_by=ctx.user_id,
+        uploaded_by=by,
         status=S.UPLOADED,
     )
     db.add(version)
     sync_document_status(document, version)
-    db.add(stage_event(ctx.tenant_id, version.id, "validate"))
+    db.add(stage_event(document.tenant_id, version.id, "validate"))
+
+
+async def reprocess(db: AsyncSession, ctx: RequestContext, document: Document) -> None:
+    """Run the latest file through the pipeline again as a new version, so the published
+    one stays searchable until the new one is ready."""
+    await _rerun(db, document, ctx.user_id)
+
+
+async def stale_documents(db: AsyncSession, tenant_id: uuid.UUID, limit: int) -> list[Document]:
+    """Published documents of one tenant whose chunks come from an older chunker or lack
+    vectors from the tenant's current default embedding model. Runs with the platform role,
+    so every query names the tenant."""
+    model = await db.scalar(
+        select(ModelRegistry)
+        .where(
+            ModelRegistry.purpose == "embedding",
+            ModelRegistry.is_default,
+            ModelRegistry.status == "active",
+            or_(ModelRegistry.tenant_id == tenant_id, ModelRegistry.tenant_id.is_(None)),
+        )
+        .order_by(ModelRegistry.tenant_id.nulls_last())
+        .limit(1)
+    )
+    if model is None:
+        return []
+    unembedded = (
+        select(Chunk.id)
+        .where(
+            Chunk.document_version_id == DocumentVersion.id,
+            ~select(ChunkEmbeddingBgeM3.chunk_id)
+            .where(
+                ChunkEmbeddingBgeM3.chunk_id == Chunk.id,
+                ChunkEmbeddingBgeM3.embedding_model_id == model.id,
+            )
+            .exists(),
+        )
+        .exists()
+    )
+    other = aliased(DocumentVersion)
+    busy = (
+        select(other.id)
+        .where(
+            other.document_id == Document.id,
+            other.status.in_([S.UPLOADED, S.VALIDATING, *PROCESSING]),
+        )
+        .exists()
+    )
+    query = (
+        select(Document)
+        .join(DocumentVersion, DocumentVersion.id == Document.current_version_id)
+        .where(
+            Document.tenant_id == tenant_id,
+            Document.deleted_at.is_(None),
+            DocumentVersion.status == S.PUBLISHED,
+            ~busy,
+            or_(
+                DocumentVersion.chunker_version.is_distinct_from(DEFAULT_CHUNKER.version),
+                unembedded,
+            ),
+        )
+        .order_by(Document.id)
+        .limit(limit)
+        .with_for_update(of=Document, skip_locked=True)
+    )
+    return list(await db.scalars(query))
+
+
+async def queue_reindex(db: AsyncSession, document: Document) -> None:
+    """A new version from the same file, credited to the document's owner."""
+    await _rerun(db, document, document.owner_id)

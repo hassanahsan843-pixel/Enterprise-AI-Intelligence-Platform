@@ -104,8 +104,6 @@ def test_tokens() -> None:
     assert tokens.tenant_of(token) == tenant
     for junk in ("", "abc", "zz" * 16 + ".x", token + "a" * 300):
         assert tokens.tenant_of(junk) is None
-    assert tokens.decrypt("k", tokens.encrypt("k", "secret")) == "secret"
-    assert "secret" not in tokens.encrypt("k", "secret")
 
 
 def test_ip_addresses_are_truncated() -> None:
@@ -117,7 +115,7 @@ def test_ip_addresses_are_truncated() -> None:
 def test_production_refuses_development_secrets() -> None:
     with pytest.raises(ValueError, match="EAP_SECRET_KEY"):
         Settings(environment="prod")
-    assert Settings(environment="prod", secret_key="x" * 40).secure_cookies
+    # The full policy is in test_keys_and_config.py.
 
 
 def test_every_route_is_public_or_has_a_rule() -> None:

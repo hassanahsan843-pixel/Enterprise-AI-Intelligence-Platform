@@ -2,6 +2,7 @@
 
 import os
 import re
+import time
 import uuid
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
@@ -588,3 +589,60 @@ async def test_no_cross_tenant_access_by_id(
     listed = (await browser.get("/api/v1/admin/users?limit=100")).json()["items"]
     assert {u["id"] for u in listed} == {str(u.id) for u in company.users.values()}
     assert (await second.get("/api/v1/users/me")).json()["display_name"] == "employee"
+
+
+async def test_a_tenant_quota_limits_all_its_users_together(
+    browser: Browser, company: Company, roles: Roles
+) -> None:
+    from app.models.identity import TenantQuota
+
+    async with async_sessionmaker(roles.platform)() as db, db.begin():
+        db.add(TenantQuota(tenant_id=company.tenant_id, requests_per_minute=3))
+    await browser.sign_in(company, "employee")
+    statuses = [(await browser.get("/api/v1/users/me")).status_code for _ in range(5)]
+    assert statuses[:3] == [200, 200, 200]
+    assert 429 in statuses[3:]
+
+
+async def test_a_route_without_a_rule_is_refused(
+    browser: Browser, company: Company, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.api import deps
+
+    await browser.sign_in(company, "employee")
+
+    def unknown(method: str, path: str) -> str | None:
+        raise LookupError(path)
+
+    monkeypatch.setattr(deps, "permission_for", unknown)
+    assert (await browser.get("/api/v1/documents")).status_code == 403
+
+
+async def test_mfa_can_be_turned_off_with_a_current_code(
+    browser: Browser, company: Company
+) -> None:
+    await browser.sign_in(company, "employee")
+    assert (await browser.get("/api/v1/users/me")).json()["mfa_enabled"] is False
+    totp, _ = await browser.enroll()
+    assert (
+        await browser.post("/api/v1/auth/mfa/verify", json={"code": totp.now()})
+    ).status_code == 200
+    assert (await browser.get("/api/v1/users/me")).json()["mfa_enabled"] is True
+    wrong = await browser.post("/api/v1/auth/mfa/disable", json={"code": "000000"})
+    assert wrong.status_code == 401
+    # The code just used for verify is spent; wait for the next step's code.
+    off = await browser.post("/api/v1/auth/mfa/disable", json={"code": totp.at(time.time() + 30)})
+    assert off.status_code == 204, off.text
+    assert (await browser.get("/api/v1/users/me")).json()["mfa_enabled"] is False
+
+
+async def test_mfa_stays_on_where_a_role_needs_it(browser: Browser, company: Company) -> None:
+    await browser.sign_in(company, "platform")
+    totp, _ = await browser.enroll()
+    assert (
+        await browser.post("/api/v1/auth/mfa/verify", json={"code": totp.now()})
+    ).status_code == 200
+    refused = await browser.post(
+        "/api/v1/auth/mfa/disable", json={"code": totp.at(time.time() + 30)}
+    )
+    assert refused.status_code == 403

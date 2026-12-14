@@ -1,0 +1,426 @@
+{
+  "data": {
+    "train": 1300,
+    "val": 300,
+    "test_seen": 480,
+    "test": 480,
+    "test_note": "test: writing style (family 2) never seen in training"
+  },
+  "training_seconds": 4.7,
+  "validation_accuracy": 0.997,
+  "test_seen": {
+    "title_rules": {
+      "accuracy": 0.11,
+      "precision_when_answered": 1.0,
+      "macro_f1": 0.181,
+      "answered": 0.11,
+      "per_class": {
+        "contract": {
+          "precision": 1.0,
+          "recall": 0.233,
+          "f1": 0.378
+        },
+        "invoice": {
+          "precision": 1.0,
+          "recall": 0.2,
+          "f1": 0.333
+        },
+        "meeting_notes": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "memo": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "payroll": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "policy": {
+          "precision": 1.0,
+          "recall": 0.233,
+          "f1": 0.378
+        },
+        "procedure": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "report": {
+          "precision": 1.0,
+          "recall": 0.217,
+          "f1": 0.356
+        }
+      }
+    },
+    "model": {
+      "accuracy": 1.0,
+      "precision_when_answered": 1.0,
+      "macro_f1": 1.0,
+      "answered": 1.0,
+      "per_class": {
+        "contract": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "invoice": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "meeting_notes": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "memo": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "payroll": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "policy": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "procedure": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "report": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      }
+    },
+    "model_confident_0.7": {
+      "accuracy": 0.996,
+      "precision_when_answered": 1.0,
+      "macro_f1": 0.998,
+      "answered": 0.996,
+      "per_class": {
+        "contract": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "invoice": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "meeting_notes": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "memo": {
+          "precision": 1.0,
+          "recall": 0.983,
+          "f1": 0.992
+        },
+        "payroll": {
+          "precision": 1.0,
+          "recall": 0.983,
+          "f1": 0.992
+        },
+        "policy": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "procedure": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "report": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      }
+    },
+    "rules_then_confident_model (as deployed)": {
+      "accuracy": 0.996,
+      "precision_when_answered": 1.0,
+      "macro_f1": 0.998,
+      "answered": 0.996,
+      "per_class": {
+        "contract": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "invoice": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "meeting_notes": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "memo": {
+          "precision": 1.0,
+          "recall": 0.983,
+          "f1": 0.992
+        },
+        "payroll": {
+          "precision": 1.0,
+          "recall": 0.983,
+          "f1": 0.992
+        },
+        "policy": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "procedure": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "report": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      }
+    },
+    "confusions": []
+  },
+  "test": {
+    "title_rules": {
+      "accuracy": 0.138,
+      "precision_when_answered": 1.0,
+      "macro_f1": 0.213,
+      "answered": 0.138,
+      "per_class": {
+        "contract": {
+          "precision": 1.0,
+          "recall": 0.283,
+          "f1": 0.442
+        },
+        "invoice": {
+          "precision": 1.0,
+          "recall": 0.183,
+          "f1": 0.31
+        },
+        "meeting_notes": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "memo": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "payroll": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "policy": {
+          "precision": 1.0,
+          "recall": 0.383,
+          "f1": 0.554
+        },
+        "procedure": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "report": {
+          "precision": 1.0,
+          "recall": 0.25,
+          "f1": 0.4
+        }
+      }
+    },
+    "model": {
+      "accuracy": 0.371,
+      "precision_when_answered": 0.371,
+      "macro_f1": 0.336,
+      "answered": 1.0,
+      "per_class": {
+        "contract": {
+          "precision": 0.7,
+          "recall": 0.117,
+          "f1": 0.2
+        },
+        "invoice": {
+          "precision": 0.152,
+          "recall": 0.083,
+          "f1": 0.108
+        },
+        "meeting_notes": {
+          "precision": 0.557,
+          "recall": 0.567,
+          "f1": 0.562
+        },
+        "memo": {
+          "precision": 0.154,
+          "recall": 0.467,
+          "f1": 0.231
+        },
+        "payroll": {
+          "precision": 0.551,
+          "recall": 0.817,
+          "f1": 0.658
+        },
+        "policy": {
+          "precision": 0.429,
+          "recall": 0.05,
+          "f1": 0.09
+        },
+        "procedure": {
+          "precision": 0.062,
+          "recall": 0.033,
+          "f1": 0.043
+        },
+        "report": {
+          "precision": 0.758,
+          "recall": 0.833,
+          "f1": 0.794
+        }
+      }
+    },
+    "model_confident_0.7": {
+      "accuracy": 0.054,
+      "precision_when_answered": 1.0,
+      "macro_f1": 0.097,
+      "answered": 0.054,
+      "per_class": {
+        "contract": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "invoice": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "meeting_notes": {
+          "precision": 1.0,
+          "recall": 0.15,
+          "f1": 0.261
+        },
+        "memo": {
+          "precision": 1.0,
+          "recall": 0.1,
+          "f1": 0.182
+        },
+        "payroll": {
+          "precision": 1.0,
+          "recall": 0.05,
+          "f1": 0.095
+        },
+        "policy": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "procedure": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "report": {
+          "precision": 1.0,
+          "recall": 0.133,
+          "f1": 0.235
+        }
+      }
+    },
+    "rules_then_confident_model (as deployed)": {
+      "accuracy": 0.175,
+      "precision_when_answered": 1.0,
+      "macro_f1": 0.281,
+      "answered": 0.175,
+      "per_class": {
+        "contract": {
+          "precision": 1.0,
+          "recall": 0.283,
+          "f1": 0.442
+        },
+        "invoice": {
+          "precision": 1.0,
+          "recall": 0.183,
+          "f1": 0.31
+        },
+        "meeting_notes": {
+          "precision": 1.0,
+          "recall": 0.15,
+          "f1": 0.261
+        },
+        "memo": {
+          "precision": 1.0,
+          "recall": 0.1,
+          "f1": 0.182
+        },
+        "payroll": {
+          "precision": 1.0,
+          "recall": 0.05,
+          "f1": 0.095
+        },
+        "policy": {
+          "precision": 1.0,
+          "recall": 0.383,
+          "f1": 0.554
+        },
+        "procedure": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "report": {
+          "precision": 1.0,
+          "recall": 0.25,
+          "f1": 0.4
+        }
+      }
+    },
+    "confusions": [
+      [
+        "policy->memo",
+        53
+      ],
+      [
+        "procedure->memo",
+        49
+      ],
+      [
+        "invoice->payroll",
+        34
+      ],
+      [
+        "contract->invoice",
+        22
+      ],
+      [
+        "invoice->memo",
+        20
+      ],
+      [
+        "contract->procedure",
+        18
+      ]
+    ]
+  }
+}

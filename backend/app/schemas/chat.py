@@ -64,7 +64,10 @@ class TraceOut(Response):
 
 
 class ShareRequest(Request):
-    principal: str = Field(pattern=r"^(user|group|dept):[0-9a-f-]{36}$")
+    # A user, group or department id, or a colleague's email address.
+    principal: str = Field(
+        pattern=r"^((user|group|dept):[0-9a-f-]{36}|email:[^@\s]+@[^@\s]+)$", max_length=320
+    )
 
 
 class FeedbackCreate(Request):
@@ -101,6 +104,8 @@ class SavedPromptWrite(Request):
 class BookmarkOut(Response):
     message_id: UUID
     created_at: datetime
+    conversation_id: UUID
+    excerpt: str
 
 
 class BookmarkCreate(Request):

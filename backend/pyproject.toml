@@ -37,10 +37,19 @@ dependencies = [
     "pyjwt[crypto]",
     "httpx",
     "anthropic>=2.20.0",
+    "reportlab>=4",
 ]
 
 [dependency-groups]
-dev = ["pytest", "pytest-asyncio", "hypothesis", "ruff", "mypy", "reportlab", "types-openpyxl"]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+    "hypothesis",
+    "ruff",
+    "mypy",
+    "types-openpyxl",
+    "pytest-cov>=7.1.0",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -69,3 +78,11 @@ packages = ["app"]
 [[tool.mypy.overrides]]
 module = ["aioboto3.*", "botocore.*", "dramatiq.*", "asyncpg.*", "pgvector.*", "pyotp.*", "pdfplumber.*", "pypdfium2.*", "pytesseract.*", "pptx.*", "docx.*"]
 ignore_missing_imports = true
+
+[tool.coverage.run]
+branch = true
+source = ["app"]
+# SQLAlchemy's async layer switches greenlets; without this, code after a query is not traced.
+concurrency = ["greenlet", "thread"]
+# Command-line tools run against a live deployment and are checked by hand or in CI jobs.
+omit = ["app/cli/*"]

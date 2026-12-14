@@ -73,6 +73,16 @@ function Input({ field, row }: { field: Field; row: Row | null }) {
         ))}
       </select>
     );
+  } else if (field.type === "textarea") {
+    element = (
+      <textarea
+        name={field.name}
+        required={field.required}
+        rows={6}
+        defaultValue={value === undefined ? "" : String(value)}
+        className={`${control} w-96 max-w-full text-xs`}
+      />
+    );
   } else if (field.type === "json") {
     element = (
       <textarea
@@ -160,7 +170,7 @@ export function Resource({ section }: { section: Section }) {
     const form = new FormData(event.currentTarget);
     void run(
       async () =>
-        apiFetch(row ? `${section.path}/${row.id}` : section.path, z.unknown(), {
+        apiFetch(row ? `${section.path}/${row.id}` : (section.createPath ?? section.path), z.unknown(), {
           method: row ? "PATCH" : "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(toBody(form, fields ?? [], row !== null)),
@@ -285,15 +295,21 @@ export function Resource({ section }: { section: Section }) {
                         <button
                           type="button"
                           className="btn-ghost px-2.5 py-1.5 text-xs"
-                          onClick={() =>
+                          onClick={() => {
+                            const action = section.action!;
+                            const body = action.body ? action.body(item) : undefined;
+                            if (body === null) return;
+                            const path = body && action.pathWith ? action.pathWith(item, body) : action.path(item);
                             void run(
                               () =>
-                                apiFetch(section.action!.path(item), z.unknown(), {
+                                apiFetch(path, z.unknown(), {
                                   method: "POST",
+                                  headers: { "Content-Type": "application/json" },
+                                  body: body ? JSON.stringify(body) : undefined,
                                 }),
-                              "Started.",
-                            )
-                          }
+                              "Done.",
+                            );
+                          }}
                         >
                           {section.action.label}
                         </button>

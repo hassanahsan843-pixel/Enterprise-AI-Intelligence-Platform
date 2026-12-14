@@ -256,7 +256,7 @@ export default function Page() {
         <Panel title="Waiting for your approval" icon={ShieldAlert} className="mb-6 border-warning/30">
           <ul className="space-y-2">
             {approvals.data.map((approval) => (
-              <li key={approval.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-white/[0.02] p-3">
+              <li key={approval.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-tint/[0.02] p-3">
                 <span>
                   {approval.reason}
                   <span className="block text-xs text-muted">{new Date(approval.created_at).toLocaleString()}</span>
@@ -301,9 +301,9 @@ export default function Page() {
               transition={{ delay: Math.min(index, 8) * 0.05, duration: 0.4, ease }}
               className="card group overflow-hidden"
             >
-              <summary className="flex cursor-pointer list-none items-center gap-3 p-4 transition hover:bg-white/[0.03] [&::-webkit-details-marker]:hidden">
+              <summary className="flex cursor-pointer list-none items-center gap-3 p-4 transition hover:bg-tint/[0.03] [&::-webkit-details-marker]:hidden">
                 <ChevronRight className="size-4 shrink-0 text-muted transition-transform group-open:rotate-90" aria-hidden />
-                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/5">
+                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-tint/5">
                   <Icon className="size-4 text-accent" aria-hidden />
                 </span>
                 <span className="min-w-0 flex-1">

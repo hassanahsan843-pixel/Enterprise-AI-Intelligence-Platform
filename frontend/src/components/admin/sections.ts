@@ -3,7 +3,7 @@ export type Row = Record<string, unknown> & { id: string };
 export type Field = {
   name: string;
   label: string;
-  type: "text" | "email" | "number" | "select" | "multi" | "checkbox" | "json";
+  type: "text" | "textarea" | "email" | "number" | "select" | "multi" | "checkbox" | "json";
   required?: boolean;
   options?: [value: string, label: string][];
   /** Load the options from a list endpoint; `label` is the property to show. */
@@ -23,7 +23,17 @@ export type Section = {
   edit?: Field[];
   remove?: boolean;
   editable?: (row: Row) => boolean;
-  action?: { label: string; path: (row: Row) => string; when: (row: Row) => boolean };
+  action?: {
+    label: string;
+    path: (row: Row) => string;
+    when: (row: Row) => boolean;
+    /** Ask for what the action needs; null cancels. Without it the action sends no body. */
+    body?: (row: Row) => Record<string, unknown> | null;
+    /** The path, when it depends on the answer too. */
+    pathWith?: (row: Row, body: Record<string, unknown>) => string;
+  };
+  /** Where new items are posted, when that is not `path`. */
+  createPath?: string;
   note?: string;
 };
 
@@ -131,6 +141,38 @@ const modelFields: Field[] = [
   { name: "cost_input_per_1k", label: "Cost per 1k input", type: "number", initial: 0 },
   { name: "cost_output_per_1k", label: "Cost per 1k output", type: "number", initial: 0 },
   { name: "is_default", label: "Default", type: "checkbox" },
+  {
+    name: "params",
+    label: 'Parameters (JSON). {"tier": "fast"} or {"tier": "strong"} routes easy or hard questions here',
+    type: "json",
+    initial: {},
+  },
+];
+
+const connectorFields: Field[] = [
+  text("name", "Name"),
+  {
+    name: "kind",
+    label: "Source",
+    type: "select",
+    required: true,
+    options: [
+      ["folder", "Folder on the server"],
+      ["s3", "S3-compatible bucket"],
+      ["sharepoint", "SharePoint (needs credentials)"],
+      ["gdrive", "Google Drive (needs credentials)"],
+      ["onedrive", "OneDrive (needs credentials)"],
+    ],
+    initial: "folder",
+  },
+  {
+    name: "config",
+    label: 'Settings (JSON), e.g. {"path": "hr", "acl": ["tenant"], "delete_missing": false}',
+    type: "json",
+    required: true,
+    initial: { path: "", acl: ["tenant"] },
+  },
+  { name: "enabled", label: "Enabled", type: "checkbox", initial: true },
 ];
 
 export const SECTIONS: Record<string, Section> = {
@@ -300,5 +342,123 @@ export const SECTIONS: Record<string, Section> = {
       ["resource_type", "Resource"],
       ["actor_user_id", "Actor"],
     ],
+  },
+  connectors: {
+    title: "Connectors",
+    permission: "settings.manage",
+    path: "/api/v1/admin/connectors",
+    columns: [
+      ["name", "Name"],
+      ["kind", "Source"],
+      ["enabled", "Enabled"],
+      ["config", "Settings"],
+    ],
+    create: connectorFields,
+    edit: connectorFields,
+    remove: true,
+    action: {
+      label: "Sync now",
+      path: (row) => `/api/v1/admin/connectors/${row.id}/sync`,
+      when: (row) => Boolean(row.enabled) && (row.kind === "folder" || row.kind === "s3"),
+    },
+    note:
+      "Folders must sit under the server's connector root; buckets must be on its allow list. " +
+      "Each sync adds new files, versions changed ones and skips the rest. Cloud sources need " +
+      "credentials and network access this installation does not have.",
+  },
+  prompts: {
+    title: "Prompts",
+    permission: "prompts.manage",
+    path: "/api/v1/admin/prompts",
+    columns: [
+      ["key", "Key"],
+      ["description", "Description"],
+      ["active_version", "Active version"],
+    ],
+    create: [
+      text("key", "Key"),
+      { name: "description", label: "Description", type: "text" },
+      { ...text("body", "Template"), type: "textarea" },
+    ],
+    edit: [
+      text("key", "Key"),
+      { name: "description", label: "Description", type: "text" },
+      { ...text("body", "New version of the template"), type: "textarea" },
+    ],
+    remove: true,
+    editable: (row) => !row.platform,
+    action: {
+      label: "Activate",
+      when: () => true,
+      path: (row) => `/api/v1/admin/prompts/${row.id}`,
+      body: () => {
+        const version = window.prompt("Version to activate")?.trim();
+        const run = version && window.prompt("ID of a passing evaluation run")?.trim();
+        return version && run ? { version, eval_run_id: run } : null;
+      },
+      pathWith: (row, body) => `/api/v1/admin/prompts/${row.id}/versions/${body.version}/activate`,
+    },
+    note:
+      "Saving adds a draft version. A version goes live only with a finished evaluation run " +
+      "that passed its gates. Deleting retires every version.",
+  },
+  datasets: {
+    title: "Evaluation sets",
+    permission: "evaluations.run",
+    path: "/api/v1/admin/evaluations/datasets",
+    columns: [
+      ["name", "Name"],
+      ["version", "Version"],
+      ["category_counts", "Cases"],
+    ],
+    create: [
+      text("name", "Name"),
+      { name: "version", label: "Version", type: "number", initial: 1 },
+      {
+        name: "cases",
+        label:
+          'Cases (JSON): [{"category": "factual", "question": "…", "expected_doc_ids": ["…"]}, ' +
+          '{"category": "none", "question": "…", "must_abstain": true}]',
+        type: "json",
+        required: true,
+        initial: [],
+      },
+    ],
+  },
+  evaluations: {
+    title: "Evaluation runs",
+    permission: "evaluations.run",
+    path: "/api/v1/admin/evaluations/runs",
+    createPath: "/api/v1/admin/evaluations/run",
+    columns: [
+      ["created_at", "Started"],
+      ["status", "Status"],
+      ["gate_passed", "Gates passed"],
+      ["summary", "Results"],
+    ],
+    create: [
+      {
+        name: "dataset_id",
+        label: "Evaluation set",
+        type: "select",
+        required: true,
+        from: { path: "/api/v1/admin/evaluations/datasets", label: "name" },
+      },
+      {
+        name: "suite",
+        label: "Suite",
+        type: "select",
+        required: true,
+        options: [
+          ["retrieval", "Retrieval"],
+          ["smoke", "Smoke"],
+        ],
+        initial: "retrieval",
+      },
+      { name: "config", label: "Settings (JSON)", type: "json", initial: {} },
+    ],
+    note:
+      "Runs score retrieval for each case as the persona it names: recall, precision, MRR, " +
+      "nDCG, abstention and any document a persona should not have seen.",
   },
 };

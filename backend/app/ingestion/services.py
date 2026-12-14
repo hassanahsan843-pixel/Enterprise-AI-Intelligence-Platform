@@ -9,6 +9,7 @@ from typing import Protocol
 
 import httpx
 
+from app.core import reliability
 from app.core.config import Settings
 from app.core.resources import Resources
 from app.ingestion.errors import PermanentError, Rejected
@@ -77,9 +78,11 @@ class HttpEmbedder:
 
     async def embed(self, texts: list[str]) -> tuple[list[list[float]], str]:
         # The first call downloads and loads the model, which takes minutes.
-        async with httpx.AsyncClient(timeout=600) as client:
+        async with reliability.guarded("model-server"), httpx.AsyncClient(timeout=600) as client:
             response = await client.post(
-                f"{self.url}/embed", json={"model": self.model, "texts": texts}
+                f"{self.url}/embed",
+                json={"model": self.model, "texts": texts},
+                headers=reliability.trace_headers(),
             )
             response.raise_for_status()
         body = response.json()
@@ -100,6 +103,47 @@ class FakeEmbedder:
             norm = math.sqrt(sum(x * x for x in raw))
             vectors.append([x / norm for x in raw])
         return vectors, "fake@1"
+
+
+class Tokenizer(Protocol):
+    async def count(self, texts: list[str]) -> list[int]:
+        """Tokens per text, as the embedding model counts them."""
+        ...
+
+
+class HttpTokenizer:
+    def __init__(self, settings: Settings, model: str) -> None:
+        self.url, self.model = settings.model_server_url, model
+
+    async def count(self, texts: list[str]) -> list[int]:
+        counts: list[int] = []
+        async with reliability.guarded("model-server"), httpx.AsyncClient(timeout=600) as client:
+            for start in range(0, len(texts), BATCH):
+                response = await client.post(
+                    f"{self.url}/tokenize",
+                    json={"model": self.model, "texts": texts[start : start + BATCH]},
+                    headers=reliability.trace_headers(),
+                )
+                response.raise_for_status()
+                counts.extend(int(n) for n in response.json()["counts"])
+        if len(counts) != len(texts):
+            raise PermanentError("invalid_token_counts")
+        return counts
+
+
+class EstimatingTokenizer:
+    """The chunker's own estimate, for tests and the fake embedding provider."""
+
+    async def count(self, texts: list[str]) -> list[int]:
+        from app.ingestion.chunking import count_tokens
+
+        return [count_tokens(t) for t in texts]
+
+
+def tokenizer_for(settings: Settings, model: str) -> Tokenizer:
+    if settings.embedding_provider == "fake":
+        return EstimatingTokenizer()
+    return HttpTokenizer(settings, model)
 
 
 def embedder_for(settings: Settings, model: str) -> Embedder:

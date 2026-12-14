@@ -5,6 +5,7 @@ import { Laptop, Settings, ShieldCheck, UserRound } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
+import { MfaPanel } from "@/components/settings/mfa";
 import { PageHeader, Panel, Skeleton } from "@/components/ui/kit";
 import { Reveal, ease } from "@/components/ui/motion";
 import { apiFetch } from "@/lib/api";
@@ -14,6 +15,7 @@ const profileSchema = z.object({
   email: z.string(),
   roles: z.array(z.string()),
   clearance_level: z.number(),
+  mfa_enabled: z.boolean().default(false),
 });
 const sessionsSchema = z.array(
   z.object({
@@ -44,7 +46,7 @@ export default function Page() {
 
   return (
     <section className="max-w-4xl text-sm">
-      <PageHeader icon={Settings} title="Settings" subtitle="Your profile and the devices signed in to your account." />
+      <PageHeader icon={Settings} title="Settings" subtitle="Your profile, two-step sign-in and the devices signed in to your account." />
       <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
         <Reveal className="min-w-0">
           <Panel title="Profile" icon={UserRound}>
@@ -84,7 +86,7 @@ export default function Page() {
                         animate={{ scaleX: 1 }}
                         transition={{ delay: 0.2 + index * 0.1, duration: 0.5, ease }}
                         className="h-1.5 flex-1 origin-left rounded-full"
-                        style={{ background: index <= profile.data.clearance_level ? "var(--brand)" : "rgb(255 255 255 / 0.08)" }}
+                        style={{ background: index <= profile.data.clearance_level ? "var(--brand)" : "rgb(var(--tint) / 0.08)" }}
                       />
                     ))}
                   </div>
@@ -98,9 +100,9 @@ export default function Page() {
             {sessions.isPending && <Skeleton rows={2} />}
             <ul className="space-y-2">
               {sessions.data?.map((session) => (
-                <li key={session.id} className="flex items-center justify-between gap-4 rounded-xl border border-border bg-white/[0.02] p-3">
+                <li key={session.id} className="flex items-center justify-between gap-4 rounded-xl border border-border bg-tint/[0.02] p-3">
                   <span className="flex min-w-0 items-center gap-3">
-                    <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white/5">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-tint/5">
                       <Laptop className="size-4 text-muted" aria-hidden />
                     </span>
                     <span className="min-w-0">
@@ -124,6 +126,11 @@ export default function Page() {
             </ul>
           </Panel>
         </Reveal>
+        {profile.data && (
+          <Reveal delay={0.2} className="min-w-0 md:col-span-2">
+            <MfaPanel enabled={profile.data.mfa_enabled} />
+          </Reveal>
+        )}
       </div>
     </section>
   );

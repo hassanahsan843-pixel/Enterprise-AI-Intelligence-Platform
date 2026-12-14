@@ -14,6 +14,11 @@ ENV API_INTERNAL_URL=$API_INTERNAL_URL
 RUN pnpm build
 
 FROM node:24-alpine AS runtime
+# Security fixes for the base image, and no package managers at run time: npm and corepack
+# are not needed to serve the app and carry their own vulnerable dependencies.
+RUN apk upgrade --no-cache \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+       /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
 COPY --from=build /app/.next/standalone ./

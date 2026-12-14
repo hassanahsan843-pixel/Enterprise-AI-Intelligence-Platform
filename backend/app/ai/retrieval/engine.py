@@ -8,12 +8,14 @@ import time
 import uuid
 from datetime import date
 
+import httpx
 import structlog
 
 from app.ai import query as queries
 from app.ai.retrieval import ranking, search
 from app.ai.retrieval.rerank import Reranker, reranker_for
 from app.ai.retrieval.types import Candidate, Config, Filters, Result, Source
+from app.core import reliability
 from app.core.context import Subject
 from app.core.db import tenant_session
 from app.core.resources import Resources
@@ -26,8 +28,12 @@ CACHE_SECONDS = 24 * 3600
 NO_FILTERS, DEFAULTS = Filters(), Config()
 
 
-async def _embed(res: Resources, tenant_id: uuid.UUID, model: str, value: str) -> list[float]:
-    key = f"qemb:{tenant_id}:{model}:{hashlib.sha256(value.encode()).hexdigest()}"
+async def _embed(
+    res: Resources, tenant_id: uuid.UUID, model: str, version: str, value: str
+) -> list[float]:
+    # The model version is part of the key: after an upgrade, old query vectors are unusable.
+    digest = hashlib.sha256(value.encode()).hexdigest()
+    key = f"qemb:{tenant_id}:{model}:{version}:{digest}"
     if cached := await res.redis.get(key):
         result: list[float] = json.loads(cached)
         return result
@@ -61,13 +67,28 @@ async def retrieve(
         model = await embedding_model(db)
         glossary = await db.get(TenantSetting, (subject.tenant_id, "glossary"))
         where = await search.conditions(db, subject, filters, day)
+    lap("prepare")
     normalized = queries.normalize(query)
     expanded = queries.expand(normalized, glossary.value["terms"] if glossary else {})
 
+    vector_degraded = False
+
     async def dense() -> search.Hits:
+        nonlocal vector_degraded
         if config.strategy == "keyword":
             return []
-        vector = await _embed(res, subject.tenant_id, model.model_name, expanded)
+        try:
+            vector = await asyncio.wait_for(
+                _embed(res, subject.tenant_id, model.model_name, model.version, expanded),
+                res.settings.query_embed_timeout_seconds,
+            )
+        except (TimeoutError, httpx.HTTPError, reliability.BreakerOpen):
+            if config.strategy == "vector":
+                raise
+            # Keyword search still finds what the words match; say so in the trace.
+            log.warning("vector_search_unavailable", exc_info=True)
+            vector_degraded = True
+            return []
         async with tenant_session(res.sessions, subject.tenant_id, subject.user_id) as db:
             return await search.vector(
                 db, model.id, vector, where, config.k_vector, config.ef_search
@@ -145,7 +166,7 @@ async def retrieve(
     sources = await _expand(res, subject, chosen, where, config.token_budget)
     lap("context")
     timings["total"] = round((time.perf_counter() - started) * 1000, 1)
-    return Result(normalized, ordered, sources, sufficient, degraded, timings)
+    return Result(normalized, ordered, sources, sufficient, degraded, timings, vector_degraded)
 
 
 async def _expand(

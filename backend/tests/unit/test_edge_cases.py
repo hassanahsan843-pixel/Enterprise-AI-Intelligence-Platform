@@ -493,5 +493,7 @@ def test_redis_reads_outlast_the_longest_blocking_read() -> None:
     from app.services import chat
 
     resources = Resources(Settings(environment="test"))
-    timeout = resources.redis.connection_pool.connection_kwargs["socket_timeout"]
+    timeout = resources.redis_stream.connection_pool.connection_kwargs["socket_timeout"]
     assert timeout * 1000 > chat.KEEP_ALIVE_MS
+    # Everything else fails fast when Redis stops answering (found by the chaos drill).
+    assert resources.redis.connection_pool.connection_kwargs["socket_timeout"] <= 2

@@ -159,3 +159,40 @@ async def test_search_api(
     assert (await admin.post("/api/v1/search", json={"query": ""})).status_code == 422
     bad = {"query": "x", "cursor": "-1"}
     assert (await admin.post("/api/v1/search", json=bad)).status_code == 422
+
+
+async def test_filters_narrow_by_type_department_and_date(
+    tmp_path: Path,
+    admin: Browser,
+    res: Resources,
+    company: Company,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    policy = await publish(
+        admin,
+        res,
+        monkeypatch,
+        files.text(tmp_path / "p.txt", "Travel allowance is 40 euros a day."),
+        document_type="policy",
+        effective_date="2024-03-01",
+    )
+    memo = await publish(
+        admin,
+        res,
+        monkeypatch,
+        files.text(tmp_path / "m.txt", "Travel allowance rises to 45 euros a day."),
+        document_type="memo",
+        effective_date="2026-02-01",
+    )
+    who = subject(company, "admin", 2)
+
+    async def found(filters: Filters) -> set[uuid.UUID]:
+        result = await engine.retrieve(res, who, "travel allowance euros", filters, LOW)
+        return {c.document_id for c in result.candidates}
+
+    assert await found(Filters()) == {policy, memo}
+    assert await found(Filters(document_types=("memo",))) == {memo}
+    assert await found(Filters(date_from=date(2025, 1, 1))) == {memo}
+    assert await found(Filters(date_to=date(2025, 1, 1))) == {policy}
+    assert await found(Filters(department_ids=(uuid.uuid4(),))) == set()
+    assert await found(Filters(department_ids=(company.department_id,))) <= {policy, memo}

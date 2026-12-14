@@ -81,3 +81,5 @@ class Result:
     sufficient_evidence: bool
     rerank_degraded: bool = False
     timings_ms: dict[str, float] = field(default_factory=dict)
+    # The embedding service did not answer in time: keyword search alone was used.
+    vector_degraded: bool = False

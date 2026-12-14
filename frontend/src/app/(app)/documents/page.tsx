@@ -100,7 +100,7 @@ export default function Page() {
           <form ref={form} onSubmit={upload} className="grid gap-4 text-sm md:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_12rem]">
             <label className="label">
               File
-              <span className="relative flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-border-strong bg-white/[0.02] px-4 py-3 text-sm transition hover:border-primary/60 hover:bg-primary/5 focus-within:border-primary/70">
+              <span className="relative flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-border-strong bg-tint/[0.02] px-4 py-3 text-sm transition hover:border-primary/60 hover:bg-primary/5 focus-within:border-primary/70">
                 <UploadCloud className="size-5 shrink-0 text-accent" aria-hidden />
                 <span className="truncate text-foreground">{fileName || "Choose a file (PDF, Office, text, image)"}</span>
                 <input

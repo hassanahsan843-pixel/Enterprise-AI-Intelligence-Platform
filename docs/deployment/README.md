@@ -27,13 +27,18 @@ production, so a release must stay compatible with the previous schema.
 ## Backup and restore
 
 `infrastructure/scripts/backup.sh <file>` dumps the compose database;
-`restore.sh <file> <new database>` restores it beside the live one. Tried on 2026-12-11: row
-counts of users, documents, chunks, audit logs and the number of security policies matched.
+`restore.sh <file> <new database>` restores it beside the live one.
+`python -m app.cli.backup_objects backup|verify` copies every bucket with a SHA-256 manifest
+and checks it against a database. `infrastructure/scripts/drill.py` runs all of it end to end
+and checks the restored copy; the last drill passed (results in `docs/testing`).
 
-Not covered: object storage (uploaded originals) needs its own replication or backup; a managed
-database should use point-in-time recovery; no scheduled backups or restore drill exist.
+Not covered: restoring objects into a new storage server, point-in-time recovery (WAL
+archiving), scheduled or off-site backups. A managed database and storage service should
+provide those.
 
 ## Gaps against the plan
 
-No Terraform or Helm chart, no cloud environment, no image build, scan, signing or deploy steps
-in CI, no egress network policies and no secret-manager integration.
+Nothing is deployed (by decision): the Kubernetes manifests (with egress network policies)
+are only rendered and validated in CI (kubeconform), and the release workflow that builds,
+scans, signs and attaches an SBOM to images has never run. No Terraform or Helm chart, no
+cloud environment and no secret-manager integration.

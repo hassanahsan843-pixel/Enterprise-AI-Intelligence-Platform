@@ -101,7 +101,7 @@ function Breakdown({ title, values }: { title: string; values: Record<string, nu
               <dt className="capitalize">{name.replaceAll("_", " ")}</dt>
               <dd className="text-muted tabular-nums">{value}</dd>
             </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-white/5" aria-hidden>
+            <div className="h-1.5 overflow-hidden rounded-full bg-tint/5" aria-hidden>
               <motion.div
                 className="h-full rounded-full"
                 style={{ background: BAR_COLORS[index % BAR_COLORS.length] }}

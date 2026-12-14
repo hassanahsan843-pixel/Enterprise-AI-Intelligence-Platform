@@ -112,7 +112,7 @@ export default function Page() {
             className="card group space-y-2 p-5"
           >
             <div className="flex items-start gap-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/5 transition group-hover:bg-primary/20">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-tint/5 transition group-hover:bg-primary/20">
                 <FileText className="size-4 text-accent" aria-hidden />
               </span>
               <div className="min-w-0">

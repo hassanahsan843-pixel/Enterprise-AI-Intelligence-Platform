@@ -15,6 +15,8 @@ class Backend(Protocol):
 
     def rerank(self, model: str, query: str, passages: list[str]) -> list[float]: ...
 
+    def count_tokens(self, model: str, texts: list[str]) -> list[int]: ...
+
 
 def cached_revision(model: str, hub_cache: Path) -> str:
     """Commit hash of the downloaded model, as recorded by the Hugging Face cache."""
@@ -48,3 +50,8 @@ class SentenceTransformerBackend:
         scorer = self._load(model, cross_encoder=True)
         scores = scorer.predict([(query, p) for p in passages], batch_size=16)
         return [float(s) for s in scores]
+
+    def count_tokens(self, model: str, texts: list[str]) -> list[int]:
+        tokenizer = self._load(model, cross_encoder=False).tokenizer
+        encoded = tokenizer(texts, add_special_tokens=True, truncation=False)["input_ids"]
+        return [len(ids) for ids in encoded]

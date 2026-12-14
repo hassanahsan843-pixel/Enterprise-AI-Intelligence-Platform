@@ -13,6 +13,9 @@ class FakeBackend:
     def rerank(self, model: str, query: str, passages: list[str]) -> list[float]:
         return [float(len(p)) for p in passages]
 
+    def count_tokens(self, model: str, texts: list[str]) -> list[int]:
+        return [len(t.split()) + 2 for t in texts]
+
 
 client = TestClient(create_app(FakeBackend()))
 
@@ -44,3 +47,8 @@ def test_cached_revision(tmp_path: Path) -> None:
     ref.parent.mkdir(parents=True)
     ref.write_text("abc123\n")
     assert cached_revision("org/name", tmp_path) == "abc123"
+
+
+def test_tokenize() -> None:
+    assert client.post("/tokenize", json={"texts": ["a b c", "d"]}).json() == {"counts": [5, 3]}
+    assert client.post("/tokenize", json={"model": "x/y", "texts": ["a"]}).status_code == 400

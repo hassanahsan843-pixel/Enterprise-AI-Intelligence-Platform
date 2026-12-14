@@ -7,7 +7,7 @@ export function Aurora({ intense = false }: { intense?: boolean }) {
   const opacity = intense ? "opacity-70" : "opacity-40";
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,#0d1430_0%,var(--background)_60%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,color-mix(in_oklab,var(--primary)_14%,var(--background))_0%,var(--background)_60%)]" />
       <div className={`absolute inset-0 ${opacity}`}>
         <div
           className="absolute -top-1/3 -left-1/4 size-[70vmax] rounded-full blur-[110px]"

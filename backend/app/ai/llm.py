@@ -151,11 +151,13 @@ class FakeLLM:
     def __init__(self, *replies: str | Exception) -> None:
         self.replies = list(replies)
         self.calls: list[list[Message]] = []
+        self.models: list[str] = []  # the model asked, per call
 
     async def stream(
         self, messages: Sequence[Message], model: str, max_tokens: int
     ) -> AsyncIterator[str | Usage]:
         self.calls.append(list(messages))
+        self.models.append(model)
         reply = self.replies.pop(0) if self.replies else self._quote(messages)
         if isinstance(reply, Exception):
             raise reply

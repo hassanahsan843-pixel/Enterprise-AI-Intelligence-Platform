@@ -33,8 +33,33 @@ def weighted(dense: Hits, sparse: Hits, alpha: float) -> dict[uuid.UUID, float]:
 
 
 def cosine(a: Sequence[float], b: Sequence[float]) -> float:
-    norm = math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(x * x for x in b))
-    return sum(x * y for x, y in zip(a, b, strict=True)) / norm if norm else 0.0
+    if len(a) != len(b):
+        raise ValueError("vectors differ in length")
+    norm = math.sqrt(math.sumprod(a, a) * math.sumprod(b, b))
+    return math.sumprod(a, b) / norm if norm else 0.0
+
+
+class _Similarity:
+    """Cosine between candidates, with each vector's length worked out once. math.sumprod
+    runs in C: comparing 1024-dimension vectors in a Python loop cost hundreds of
+    milliseconds a search, all of it on the event loop."""
+
+    def __init__(self) -> None:
+        self.norms: dict[uuid.UUID, float] = {}
+
+    def norm(self, item: Candidate) -> float:
+        found = self.norms.get(item.chunk_id)
+        if found is None:
+            found = self.norms[item.chunk_id] = math.sqrt(
+                math.sumprod(item.embedding, item.embedding)
+            )
+        return found
+
+    def __call__(self, a: Candidate, b: Candidate) -> float:
+        if len(a.embedding) != len(b.embedding):
+            raise ValueError("vectors differ in length")
+        norm = self.norm(a) * self.norm(b)
+        return math.sumprod(a.embedding, b.embedding) / norm if norm else 0.0
 
 
 def _numbers(value: str) -> list[str]:
@@ -44,12 +69,13 @@ def _numbers(value: str) -> list[str]:
 def deduplicate(ordered: Sequence[Candidate]) -> list[Candidate]:
     """Drop repeats, keeping the best ranked. Passages that differ in any number are kept
     however similar they look: "25 days" and "30 days" are different answers."""
+    similar = _Similarity()
     kept: list[Candidate] = []
     for item in ordered:
         if not any(
             item.content_hash == other.content_hash
             or (
-                cosine(item.embedding, other.embedding) > NEAR_DUPLICATE
+                similar(item, other) > NEAR_DUPLICATE
                 and _numbers(item.content) == _numbers(other.content)
             )
             for other in kept
@@ -69,9 +95,16 @@ def select(ordered: Sequence[Candidate], config: Config, single_document: bool) 
     chosen: list[Candidate] = []
     remaining, spent = list(ordered), 0
 
+    # Each candidate's highest similarity to anything chosen so far, updated as choices are
+    # made, so every candidate is compared with each choice once.
+    similar = _Similarity()
+    overlap: dict[uuid.UUID, float] = {c.chunk_id: 0.0 for c in ordered}
+
     def value(item: Candidate) -> float:
-        overlap = max((cosine(item.embedding, c.embedding) for c in chosen), default=0.0)
-        return config.mmr_lambda * relevance[item.chunk_id] - (1 - config.mmr_lambda) * overlap
+        return (
+            config.mmr_lambda * relevance[item.chunk_id]
+            - (1 - config.mmr_lambda) * overlap[item.chunk_id]
+        )
 
     while remaining and len(chosen) < config.final_k:
         best = max(remaining, key=value)
@@ -84,5 +117,7 @@ def select(ordered: Sequence[Candidate], config: Config, single_document: bool) 
         chosen.append(best)
         spent += best.token_count
         per_document[best.document_id] = used + 1
+        for item in remaining:
+            overlap[item.chunk_id] = max(overlap[item.chunk_id], similar(item, best))
     # Present the strongest evidence first.
     return sorted(chosen, key=lambda c: c.score, reverse=True)

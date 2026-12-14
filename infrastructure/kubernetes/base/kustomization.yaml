@@ -7,6 +7,7 @@ resources:
   - migrate-job.yaml
   - api.yaml
   - workers.yaml
+  - parser.yaml
   - model-server.yaml
   - frontend.yaml
   - ingress.yaml

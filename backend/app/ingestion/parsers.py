@@ -288,9 +288,20 @@ def parse_txt(path: Path) -> tuple[list[Block], int, dict[str, Any]]:
     return list(_paragraphs(decode(path.read_bytes()))), 1, {}
 
 
-def parse_eml(path: Path) -> tuple[list[Block], int, dict[str, Any]]:
+# Attachments are read when they are a format we parse anyway. Nested e-mails and images are
+# not (no recursion, no OCR of every logo); the limits bound the work a single e-mail can cause.
+ATTACHMENT_KINDS = {"pdf", "docx", "pptx", "xlsx", "csv", "html", "md", "txt"}
+MAX_ATTACHMENTS = 10
+MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024
+
+
+def parse_eml(path: Path, languages: str = "eng") -> tuple[list[Block], int, dict[str, Any]]:
+    import tempfile
+
     message = email.message_from_bytes(path.read_bytes(), policy=policy.default)
-    metadata = {k.lower(): str(message[k] or "") for k in ("Subject", "From", "Date")}
+    metadata: dict[str, Any] = {
+        k.lower(): str(message[k] or "") for k in ("Subject", "From", "Date")
+    }
     blocks: list[Block] = []
     if metadata["subject"]:
         blocks.append(block("heading", metadata["subject"], level=1))
@@ -299,6 +310,34 @@ def parse_eml(path: Path) -> tuple[list[Block], int, dict[str, Any]]:
         content = str(body.get_content())
         is_html = body.get_content_type() == "text/html"
         blocks.extend(_html_blocks(content) if is_html else _paragraphs(content))
+
+    attachments: list[dict[str, Any]] = []
+    for part in message.iter_attachments():
+        name = Path(str(part.get_filename() or "attachment")).name[:200]
+        kind = name.rsplit(".", 1)[-1].lower() if "." in name else ""
+        payload = part.get_payload(decode=True)
+        data = payload if isinstance(payload, bytes) else b""
+        entry: dict[str, Any] = {"name": name, "bytes": len(data)}
+        attachments.append(entry)
+        if kind not in ATTACHMENT_KINDS:
+            entry["skipped"] = "unsupported_type"
+        elif len(attachments) > MAX_ATTACHMENTS:
+            entry["skipped"] = "too_many_attachments"
+        elif len(data) > MAX_ATTACHMENT_BYTES:
+            entry["skipped"] = "too_large"
+        else:
+            with tempfile.TemporaryDirectory() as folder:
+                inner = Path(folder) / f"attachment.{kind}"
+                inner.write_bytes(data)
+                try:
+                    parsed = parse(kind, inner, languages)
+                except ParseError as exc:
+                    entry["skipped"] = exc.code
+                    continue
+            blocks.append(block("heading", f"Attachment: {name}", level=2))
+            blocks.extend(parsed["blocks"])
+    if attachments:
+        metadata["attachments"] = attachments
     return blocks, 1, metadata
 
 
@@ -324,9 +363,13 @@ def parse(kind: str, path: Path, languages: str = "eng") -> dict[str, Any]:
             "html": parse_html,
             "md": parse_md,
             "txt": parse_txt,
-            "eml": parse_eml,
-        }[kind]
-        blocks, pages, metadata = parser(path)
+        }.get(kind)
+        if kind == "eml":
+            blocks, pages, metadata = parse_eml(path, languages)
+        elif parser is None:
+            raise ParseError("unsupported_type")
+        else:
+            blocks, pages, metadata = parser(path)
     return {"blocks": blocks, "page_count": max(pages, 1), "metadata": metadata}
 
 

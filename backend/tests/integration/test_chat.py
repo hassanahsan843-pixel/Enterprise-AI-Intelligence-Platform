@@ -243,6 +243,34 @@ async def test_a_failing_model_falls_back_to_the_next(
     assert (await employee.get("/api/v1/admin/models")).status_code == 403
 
 
+async def test_hard_questions_go_to_the_strong_model(
+    handbook: str, employee: Browser, admin: Browser, res: Resources
+) -> None:
+    providers = (await admin.get("/api/v1/admin/models/providers")).json()
+    ollama = next(p["id"] for p in providers if p["name"] == "ollama")
+    for name, tier in (("quick-model", "fast"), ("deep-model", "strong")):
+        body = {
+            "purpose": "chat",
+            "provider_id": ollama,
+            "model_name": name,
+            "version": "1",
+            "status": "active",
+            "params": {"tier": tier},
+        }
+        created = await admin.post("/api/v1/admin/models", json=body)
+        assert created.status_code == 201, created.text
+    fake: llm.FakeLLM = res.llm
+    thread = await conversation(employee)
+    await ask(employee, thread, "How much annual leave?")
+    hard = (
+        "Compare the annual leave entitlement with the sick leave rules, explain why they "
+        "differ, and calculate the total days for 2 years and 3 months?"
+    )
+    await ask(employee, thread, hard)
+    # first answer, then the follow-up rewrite (always fast), then the hard answer
+    assert fake.models == ["quick-model", "quick-model", "deep-model"]
+
+
 async def test_follow_up_questions_are_rewritten(
     handbook: str, employee: Browser, res: Resources
 ) -> None:

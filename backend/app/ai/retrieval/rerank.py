@@ -6,6 +6,7 @@ from typing import Protocol
 
 import httpx
 
+from app.core import reliability
 from app.core.config import Settings
 
 
@@ -20,10 +21,14 @@ class HttpReranker:
         self.url, self.timeout = settings.model_server_url, settings.rerank_timeout_seconds
 
     async def scores(self, query: str, passages: Sequence[str]) -> list[float]:
-        async with httpx.AsyncClient(timeout=self.timeout) as client:
+        async with (
+            reliability.guarded("model-server"),
+            httpx.AsyncClient(timeout=self.timeout) as client,
+        ):
             response = await client.post(
                 f"{self.url}/rerank",
                 json={"query": query, "passages": [p[:32_000] for p in passages]},
+                headers=reliability.trace_headers(),
             )
             response.raise_for_status()
         result = [float(s) for s in response.json()["scores"]]

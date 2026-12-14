@@ -200,6 +200,9 @@ services:
       context: ./backend
       target: runtime
     ports: ["127.0.0.1:${BACKEND_PORT:-8000}:8000"]
+    # One process by default, like a Kubernetes pod (scale pods there). API_WORKERS > 1 adds
+    # processes on one machine; /metrics then shows only the process that answers.
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--workers", "${API_WORKERS:-1}"]
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -219,6 +222,45 @@ services:
   worker-ingestion:
     <<: *worker
     command: ["dramatiq", "app.workers.ingestion", "--processes", "1", "--threads", "4"]
+    environment:
+      <<: *backend-env
+      EAP_PARSER_URL: http://parser:8200
+    networks: [default, parsing]
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      backend-api:
+        condition: service_healthy
+      parser:
+        condition: service_healthy
+
+  # Parses uploaded files. It is reachable only from the ingestion worker, has no route to any
+  # other service or the internet, holds no credentials and cannot write its own filesystem.
+  parser:
+    image: eap-backend:dev
+    pull_policy: never
+    restart: unless-stopped
+    command: ["uvicorn", "app.ingestion.parser_service:app", "--host", "0.0.0.0", "--port", "8200", "--no-access-log"]
+    environment:
+      PARSER_LANGUAGES: eng
+      PARSER_TIMEOUT_SECONDS: "120"
+      PARSER_MEMORY_MB: "1536"
+    networks: [parsing]
+    read_only: true
+    tmpfs: ["/tmp:size=512m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 128
+    mem_limit: 2g
+    cpus: 2
+    depends_on:
+      backend-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8200/healthz', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
 
   # Moves committed events from the database to RabbitMQ.
   outbox-relay:
@@ -286,6 +328,8 @@ services:
     restart: "no"
     command: ["python", "-m", "app.cli.seed"]
     environment:
+      # Keep the shared settings (storage, queue): `environment` here replaces, not merges.
+      <<: *backend-env
       EAP_PLATFORM_DATABASE_URL: *platform-url
       EAP_SEED_PASSWORD: ${SEED_PASSWORD:-demo-Passw0rd-2026}
     depends_on:
@@ -303,6 +347,12 @@ services:
       context: ./frontend
       target: build
     image: eap-frontend-tools:dev
+
+networks:
+  default: {}
+  # No gateway: containers on it can reach each other and nothing else.
+  parsing:
+    internal: true
 
 volumes:
   postgres-data:

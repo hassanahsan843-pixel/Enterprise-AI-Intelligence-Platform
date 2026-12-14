@@ -85,6 +85,12 @@ class ProtectionMiddleware:
                 response.setdefault("Permissions-Policy", "camera=(), geolocation=()")
                 if scope["path"].startswith("/api/"):
                     response.setdefault("Cache-Control", "no-store")
+                    # API answers are data, never documents: nothing in them may run or be framed.
+                    response.setdefault(
+                        "Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'"
+                    )
+                    response.setdefault("X-Frame-Options", "DENY")
+                    response.setdefault("Cross-Origin-Resource-Policy", "same-origin")
                 if self.settings.secure_cookies:
                     response.setdefault(
                         "Strict-Transport-Security", "max-age=31536000; includeSubDomains"

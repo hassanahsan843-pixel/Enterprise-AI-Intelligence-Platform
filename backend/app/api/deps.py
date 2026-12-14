@@ -4,7 +4,6 @@ One router-level dependency: a route is either listed as public or needs a sessi
 route without a permission rule is refused.
 """
 
-import hmac
 import re
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -17,6 +16,7 @@ from app.core.context import RequestContext
 from app.core.db import tenant_session
 from app.core.resources import Resources
 from app.security import tokens
+from app.security.keys import keyring
 from app.services import audit, ratelimit, sessions
 
 SESSION_COOKIE = "eap_session"
@@ -115,9 +115,8 @@ async def authorize(request: Request) -> None:
         raise HTTPException(401, "Session expired")
 
     if method not in SAFE_METHODS:
-        expected = tokens.csrf_for(settings.secret_key.get_secret_value(), token)
         supplied = request.headers.get("x-csrf-token", "")
-        if not hmac.compare_digest(expected.encode(), supplied.encode()):
+        if not keyring(settings).csrf_valid(token, supplied):
             raise HTTPException(403, "Missing or invalid CSRF token")
 
     await ratelimit.hit(

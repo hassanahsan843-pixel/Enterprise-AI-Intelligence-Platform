@@ -26,6 +26,10 @@ class EmbedResponse(BaseModel):
     model_version: str
 
 
+class TokenizeResponse(BaseModel):
+    counts: list[int]
+
+
 class RerankRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     model: str = "BAAI/bge-reranker-v2-m3"
@@ -57,6 +61,15 @@ def create_app(backend: Backend | None = None) -> FastAPI:
         with LATENCY.labels("embed", request.model).time():
             vectors, version = models.embed(request.model, request.texts)
         return EmbedResponse(vectors=vectors, dim=len(vectors[0]), model_version=version)
+
+    @app.post("/tokenize")
+    def tokenize(request: EmbedRequest) -> TokenizeResponse:
+        """Token counts from the embedding model's own tokenizer, special tokens included."""
+        if request.model not in EMBEDDING_MODELS:
+            raise HTTPException(400, "Unknown embedding model")
+        with LATENCY.labels("tokenize", request.model).time():
+            counts = models.count_tokens(request.model, request.texts)
+        return TokenizeResponse(counts=counts)
 
     @app.post("/rerank")
     def rerank(request: RerankRequest) -> RerankResponse:

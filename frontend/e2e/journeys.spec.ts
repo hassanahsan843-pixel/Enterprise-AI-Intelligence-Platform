@@ -61,7 +61,9 @@ test("an employee gets a cited answer and can open the cited page", async ({ pag
   await signIn(page, "employee");
   await expect(page).toHaveURL(/\/chat/);
   await ask(page, "How many days of annual leave do employees receive?");
-  await expect(page.getByText(/25 days of paid annual leave per year \[S1\]/)).toBeVisible();
+  // the answer's citation marker is drawn as a superscript "S1"
+  const answer = page.locator("p", { hasText: "25 days of paid annual leave per year" });
+  await expect(answer.locator("sup", { hasText: "S1" })).toBeVisible();
   await page.getByText(/\[S1\] Leave policy/).click();
   await page.getByRole("button", { name: "View page" }).click();
   await expect(page.getByRole("button", { name: "Hide page" })).toBeVisible();

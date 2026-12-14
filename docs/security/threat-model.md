@@ -11,13 +11,20 @@ uploaded files → workers.
 | Prompt injection in a document | Documents are data in the prompt; the model has no tools and cannot act; citations verified | guardrail and answer tests | A model can still be misled in wording |
 | Data sent to an external model | Local model by default; `external_llm` setting and per-document restriction | generation tests | Operator misconfiguration |
 | SQL injection | Bound parameters only; analytics are fixed templates | `tests/security`, workflow tests | Raw SQL added later |
-| Cross-site request forgery, clickjacking | `SameSite` cookie, CSRF token, `X-Frame-Options` | auth tests | No Content-Security-Policy yet |
+| Cross-site request forgery, clickjacking, script injection | `SameSite` cookie, CSRF token, `X-Frame-Options`, nonce-based Content-Security-Policy on every page (`frontend/src/proxy.ts`), `default-src 'none'` on API answers | auth tests, `proxy.test.ts`, browser check that the app and WebGL run with no CSP violations | Styles allow inline values (the animation library writes style attributes) |
 | Stolen or forged session | Opaque token, only its digest stored, idle and absolute expiry, MFA for admins | auth tests | No device binding |
 | Password guessing | Argon2id, rate limits, growing lockout | auth tests | Per-IP limits are coarse behind the proxy |
-| Malicious upload | Type check, ClamAV, size limits, parsing in workers | ingestion tests | Parser vulnerabilities; workers are not sandboxed |
+| Malicious upload | Type check, ClamAV, size limits; parsing in a separate parser service on a network with no route anywhere, no credentials, read-only filesystem, no capabilities, plus per-parse CPU/memory/time limits | ingestion tests; probe from inside the parser container (database, queue, storage, model server, internet all unreachable) | A parser exploit can still return false text for that one file |
 | Spreadsheet formula injection in exports | Cells starting `= + - @` are escaped | workflow tests | |
 | Internal endpoints exposed | The web proxy forwards only `/api` and `/healthz` | manual check | Port 8000 must stay private in a deployment |
-| Secrets in the repository | `.env` ignored, gitleaks in CI | CI | Development defaults must not reach production |
+| Secrets in the repository | `.env` ignored, gitleaks in CI | CI | |
+| Development settings in production | Start-up refuses staging/production with development passwords, keys, http URLs, wildcard or local CORS origins, untrusted transport, the fake embedder, scanning off or debug logging (`deployment_problems`) | `test_keys_and_config.py` | Checks values, not where they came from |
+| One leaked key opens everything | Separate, versioned keys for CSRF and MFA encryption (derived per purpose with HKDF when not configured), rotation with `python -m app.cli.rotate_keys` | `test_keys_and_config.py` | No hardware-backed KMS; keys are read from settings or mounted files |
 
-Not done: an external penetration test, a ZAP or similar scan, and dependency vulnerability
-scanning in CI.
+| Connector reading outside its source | Folders must resolve (links followed) inside `EAP_CONNECTOR_ROOT`; links found while walking are skipped; buckets must be on `EAP_CONNECTOR_BUCKETS`, so the platform's own buckets are never readable | `test_library_api.py` (`../..` refused, platform bucket refused) | One root shared by all tenants of an installation |
+| Reading a conversation through sharing | Shares name an existing, active user, group or department of the same tenant (email lookup is tenant-scoped by RLS); shared readers cannot change, regenerate or continue it; bookmarks disappear when access does | `test_library_api.py` | |
+| Overload or a failing dependency | Per-process lanes refuse answers and searches past a bound (503, Retry-After); circuit breakers on the model server and parser; Redis calls time out after 2 s; search falls back to keywords | `test_reliability.py`, `evaluation/chaos/chaos.py` (10 checks) | Lanes are per process, not cluster-wide |
+
+Not done: an external penetration test. Done on the development stack: a ZAP baseline scan
+(0 failures; accepted warnings in `.zap/rules.tsv`) and dependency and image scanning
+(pip-audit, pnpm audit, Trivy) in CI.

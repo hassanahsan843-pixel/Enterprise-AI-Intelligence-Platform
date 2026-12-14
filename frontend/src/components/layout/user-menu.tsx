@@ -53,7 +53,7 @@ export function UserMenu() {
         onClick={signOut}
         aria-label="Sign out"
         title="Sign out"
-        className="grid size-8 place-items-center rounded-lg text-muted transition hover:bg-white/10 hover:text-foreground"
+        className="grid size-8 place-items-center rounded-lg text-muted transition hover:bg-tint/10 hover:text-foreground"
       >
         <LogOut className="size-4" />
       </button>

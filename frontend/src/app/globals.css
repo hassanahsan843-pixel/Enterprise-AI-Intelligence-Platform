@@ -19,7 +19,59 @@
   --danger: #f87171;
   --brand: linear-gradient(135deg, #8b6bff 0%, #4f8cff 52%, #22d3ee 100%);
   --glow: 0 0 0 1px rgb(124 92 255 / 0.35), 0 8px 40px -8px rgb(124 92 255 / 0.55);
+  /* Surfaces are tints of this colour: white on the dark theme, ink on the light one. */
+  --tint: 255 255 255;
+  --shadow: 0 0 0;
+  --composer: rgb(10 14 26 / 0.85);
   color-scheme: dark;
+}
+
+/* Light theme: chosen in the user menu (a cookie the server reads), or the system's choice
+   when none was made. Text colours meet WCAG AA on --background. */
+:root[data-theme="light"] {
+  --background: #f6f7fb;
+  --background-2: #ffffff;
+  --surface: rgb(15 23 42 / 0.03);
+  --surface-strong: rgb(15 23 42 / 0.06);
+  --foreground: #0f172a;
+  --muted: #4b5568;
+  --border: rgb(15 23 42 / 0.12);
+  --border-strong: rgb(15 23 42 / 0.24);
+  --primary: #5b3df5;
+  --primary-2: #2f6fe8;
+  --accent: #0e7490;
+  --success: #047857;
+  --warning: #a16207;
+  --danger: #b91c1c;
+  --glow: 0 0 0 1px rgb(91 61 245 / 0.3), 0 8px 30px -10px rgb(91 61 245 / 0.45);
+  --tint: 15 23 42;
+  --shadow: 100 116 139;
+  --composer: rgb(255 255 255 / 0.9);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --background: #f6f7fb;
+    --background-2: #ffffff;
+    --surface: rgb(15 23 42 / 0.03);
+    --surface-strong: rgb(15 23 42 / 0.06);
+    --foreground: #0f172a;
+    --muted: #4b5568;
+    --border: rgb(15 23 42 / 0.12);
+    --border-strong: rgb(15 23 42 / 0.24);
+    --primary: #5b3df5;
+    --primary-2: #2f6fe8;
+    --accent: #0e7490;
+    --success: #047857;
+    --warning: #a16207;
+    --danger: #b91c1c;
+    --glow: 0 0 0 1px rgb(91 61 245 / 0.3), 0 8px 30px -10px rgb(91 61 245 / 0.45);
+    --tint: 15 23 42;
+    --shadow: 100 116 139;
+    --composer: rgb(255 255 255 / 0.9);
+    color-scheme: light;
+  }
 }
 
 @theme inline {
@@ -29,6 +81,8 @@
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
   --color-surface: var(--surface);
+  --color-surface-strong: var(--surface-strong);
+  --color-tint: rgb(var(--tint));
   --color-primary: var(--primary);
   --color-accent: var(--accent);
   --color-success: var(--success);
@@ -58,7 +112,7 @@ body {
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgb(148 163 184 / 0.25) transparent;
+  scrollbar-color: var(--border-strong) transparent;
 }
 
 :focus-visible {
@@ -68,7 +122,7 @@ body {
 }
 
 @utility glass {
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.05), rgb(255 255 255 / 0.02));
+  background: linear-gradient(180deg, rgb(var(--tint) / 0.05), rgb(var(--tint) / 0.02));
   border: 1px solid var(--border);
   backdrop-filter: blur(18px) saturate(140%);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
@@ -82,16 +136,16 @@ body {
 @layer components {
   .card {
     @apply glass rounded-2xl;
-    box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 20px 50px -30px rgb(0 0 0 / 0.8);
+    box-shadow: 0 1px 0 0 rgb(var(--tint) / 0.04) inset, 0 20px 50px -30px rgb(var(--shadow) / 0.8);
   }
 
   .input {
     @apply w-full rounded-xl px-3.5 py-2.5 text-sm text-foreground transition;
-    background: rgb(255 255 255 / 0.03);
+    background: rgb(var(--tint) / 0.03);
     border: 1px solid var(--border);
   }
   .input::placeholder {
-    color: rgb(141 149 170 / 0.75);
+    color: color-mix(in oklab, var(--muted) 75%, transparent);
   }
   .input:hover {
     border-color: var(--border-strong);
@@ -100,7 +154,7 @@ body {
     outline: none;
     border-color: rgb(124 92 255 / 0.7);
     box-shadow: 0 0 0 4px rgb(124 92 255 / 0.18);
-    background: rgb(255 255 255 / 0.05);
+    background: rgb(var(--tint) / 0.05);
   }
   select.input option {
     background: var(--background-2);
@@ -134,21 +188,21 @@ body {
   }
   .btn-ghost {
     @apply btn text-foreground;
-    background: rgb(255 255 255 / 0.04);
+    background: rgb(var(--tint) / 0.04);
     border: 1px solid var(--border);
   }
   .btn-ghost:hover:not(:disabled) {
-    background: rgb(255 255 255 / 0.08);
+    background: rgb(var(--tint) / 0.08);
     border-color: var(--border-strong);
   }
   .btn-danger {
     @apply btn;
     color: var(--danger);
-    background: rgb(248 113 113 / 0.08);
-    border: 1px solid rgb(248 113 113 / 0.25);
+    background: color-mix(in oklab, var(--danger) 8%, transparent);
+    border: 1px solid color-mix(in oklab, var(--danger) 25%, transparent);
   }
   .btn-danger:hover:not(:disabled) {
-    background: rgb(248 113 113 / 0.16);
+    background: color-mix(in oklab, var(--danger) 16%, transparent);
   }
 
   .link {
@@ -244,7 +298,7 @@ body {
   }
 
   .shiny-text {
-    background: linear-gradient(110deg, var(--muted) 35%, #ffffff 50%, var(--muted) 65%);
+    background: linear-gradient(110deg, var(--muted) 35%, var(--foreground) 50%, var(--muted) 65%);
     background-size: 250% 100%;
     -webkit-background-clip: text;
     background-clip: text;
@@ -254,7 +308,7 @@ body {
 
   .skeleton {
     @apply rounded-lg;
-    background: linear-gradient(90deg, rgb(255 255 255 / 0.04) 25%, rgb(255 255 255 / 0.09) 50%, rgb(255 255 255 / 0.04) 75%);
+    background: linear-gradient(90deg, rgb(var(--tint) / 0.04) 25%, rgb(var(--tint) / 0.09) 50%, rgb(var(--tint) / 0.04) 75%);
     background-size: 200% 100%;
     animation: shine 1.6s linear infinite;
   }
@@ -276,6 +330,18 @@ body {
     vertical-align: text-bottom;
     background: var(--accent);
     animation: blink 1s steps(2) infinite;
+  }
+}
+
+/* On the light theme the water is a faint sheen: its highlights are drawn for a dark page. */
+:root[data-theme="light"] .water {
+  opacity: 0.25 !important;
+  mix-blend-mode: multiply;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) .water {
+    opacity: 0.25 !important;
+    mix-blend-mode: multiply;
   }
 }
 

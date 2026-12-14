@@ -1,13 +1,11 @@
-"""Opaque tokens, CSRF values, encryption of MFA secrets and TOTP."""
+"""Opaque tokens, TOTP and recovery codes. Keyed operations live in app.security.keys."""
 
-import base64
 import hashlib
 import hmac
 import secrets
 from uuid import UUID
 
 import pyotp
-from cryptography.fernet import Fernet
 
 TOTP_STEP = 30
 
@@ -30,23 +28,6 @@ def tenant_of(token: str) -> UUID | None:
 def digest(token: str) -> str:
     # Tokens carry 256 bits of randomness, so a fast hash is sufficient.
     return hashlib.sha256(token.encode()).hexdigest()
-
-
-def csrf_for(secret_key: str, session_token: str) -> str:
-    return hmac.new(secret_key.encode(), f"csrf:{session_token}".encode(), "sha256").hexdigest()
-
-
-def _fernet(secret_key: str) -> Fernet:
-    key = hashlib.sha256(f"mfa:{secret_key}".encode()).digest()
-    return Fernet(base64.urlsafe_b64encode(key))
-
-
-def encrypt(secret_key: str, value: str) -> str:
-    return _fernet(secret_key).encrypt(value.encode()).decode()
-
-
-def decrypt(secret_key: str, value: str) -> str:
-    return _fernet(secret_key).decrypt(value.encode()).decode()
 
 
 def totp_step(secret: str, code: str, now: float, last_step: int | None) -> int | None:

@@ -1,9 +1,12 @@
 FROM python:3.12-slim AS base
 WORKDIR /app
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1 HF_HOME=/hf-cache
-RUN pip install torch --index-url https://download.pytorch.org/whl/cpu
-COPY requirements.txt ./
-RUN pip install -r requirements.txt
+# Security fixes for the base image's packages, and the packaging tools it ships with.
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* \
+    && pip install --upgrade "setuptools>=78.1.1" "wheel>=0.46.2"
+COPY requirements.txt constraints.txt ./
+RUN pip install -c constraints.txt torch --index-url https://download.pytorch.org/whl/cpu
+RUN pip install -r requirements.txt -c constraints.txt
 RUN useradd --uid 10001 --create-home app && mkdir /hf-cache && chown app /hf-cache
 COPY app ./app
 

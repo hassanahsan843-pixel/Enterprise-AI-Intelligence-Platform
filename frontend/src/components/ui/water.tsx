@@ -301,7 +301,7 @@ export function WaterSurface({ intensity = 0.6 }: { intensity?: number }) {
     <canvas
       ref={canvas}
       aria-hidden
-      className="absolute inset-0 size-full transition-opacity duration-1000"
+      className="water absolute inset-0 size-full transition-opacity duration-1000"
       style={{ opacity: 0 }}
     />
   );

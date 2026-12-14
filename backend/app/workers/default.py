@@ -20,7 +20,10 @@ def default_ping(token: str) -> None:
 
 
 @dramatiq.actor(queue_name="default", max_retries=3, time_limit=300_000)
-async def run_workflow(tenant_id: str, run_id: str) -> None:
+async def run_workflow(tenant_id: str, run_id: str, request_id: str | None = None) -> None:
+    from app.workers.ingestion import bind
+
+    bind(request_id, tenant_id=tenant_id, run_id=run_id)
     global _resources
     if _resources is None:
         _resources = Resources(get_settings())

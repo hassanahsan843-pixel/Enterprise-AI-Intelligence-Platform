@@ -13,6 +13,7 @@ from app.core.db import tenant_session
 from app.core.resources import Resources
 from app.models.identity import PasswordResetToken, User, UserMfa, UserSession
 from app.security import passwords, tokens
+from app.security.keys import keyring
 from app.services import audit, mail, ratelimit, sessions
 from app.services.audit import Client
 
@@ -102,7 +103,7 @@ async def enroll_mfa(res: Resources, client: Client, ctx: RequestContext) -> tup
         if factor is None:
             factor = UserMfa(tenant_id=ctx.tenant_id, user_id=ctx.user_id)
             db.add(factor)
-        factor.totp_secret_enc = tokens.encrypt(res.settings.secret_key.get_secret_value(), secret)
+        factor.totp_secret_enc = keyring(res.settings).encrypt(secret)
         factor.recovery_code_hashes = [tokens.digest(code) for code in codes]
         factor.last_totp_step = None
         audit.record(
@@ -134,7 +135,7 @@ async def verify_mfa(res: Resources, client: Client, ctx: RequestContext, code: 
         if factor is None or factor.totp_secret_enc is None or user is None or session is None:
             raise HTTPException(409, "Multi-factor authentication is not set up")
 
-        secret = tokens.decrypt(res.settings.secret_key.get_secret_value(), factor.totp_secret_enc)
+        secret = keyring(res.settings).decrypt(factor.totp_secret_enc)
         step = tokens.totp_step(secret, code, time.time(), factor.last_totp_step)
         recovery = tokens.digest(code.strip().lower())
         passed = False
@@ -163,6 +164,33 @@ async def verify_mfa(res: Resources, client: Client, ctx: RequestContext, code: 
     if token is None:
         raise HTTPException(401, "Incorrect code")
     return token
+
+
+async def disable_mfa(res: Resources, client: Client, ctx: RequestContext, code: str) -> None:
+    """Turn the second factor off, proven with a current code. Refused where a role needs it."""
+    await ratelimit.hit(res.redis, "mfa", (str(ctx.user_id),), MFA_ATTEMPTS, window=300)
+    async with tenant_session(res.sessions, ctx.tenant_id, ctx.user_id) as db:
+        user = await db.get(User, ctx.user_id, with_for_update=True)
+        factor = await db.get(UserMfa, ctx.user_id, with_for_update=True)
+        if user is None or factor is None or factor.totp_secret_enc is None or not user.mfa_enabled:
+            raise HTTPException(409, "Multi-factor authentication is not enabled")
+        user.mfa_enabled = False
+        if await sessions.required_mfa_state(db, user) == "enroll":
+            raise HTTPException(403, "Your role requires multi-factor authentication")
+        secret = keyring(res.settings).decrypt(factor.totp_secret_enc)
+        step = tokens.totp_step(secret, code, time.time(), factor.last_totp_step)
+        if step is None:
+            raise HTTPException(401, "Incorrect code")
+        await db.delete(factor)
+        audit.record(
+            db,
+            tenant_id=ctx.tenant_id,
+            actor_user_id=ctx.user_id,
+            client=client,
+            action="auth.mfa.disable",
+            resource_type="user",
+            resource_id=ctx.user_id,
+        )
 
 
 async def send_reset_link(

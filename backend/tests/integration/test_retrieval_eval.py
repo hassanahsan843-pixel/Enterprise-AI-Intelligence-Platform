@@ -3,6 +3,9 @@
 Loads evaluation/datasets/corpus.jsonl through real ingestion into a fresh tenant, asks every
 question as its persona and writes evaluation/reports/retrieval.{md,json}.
 EAP_EVAL_RERANK=1 also measures reranking (the model server downloads the model).
+EAP_EVAL_SET=large uses the generated 500-document, 1,000-question set
+(evaluation/datasets/generate_large.py): thresholds are chosen on its val split and every
+number is reported on its test split, which nothing was tuned on.
 """
 
 import io
@@ -39,6 +42,11 @@ from tests.integration.test_ingestion_pipeline import drain
 pytestmark = pytest.mark.skipif("EAP_EVAL" not in os.environ, reason="evaluation is opt-in")
 
 ROOT = Path(os.environ.get("EAP_EVAL_DIR", Path(__file__).parents[3] / "evaluation"))
+LARGE = os.environ.get("EAP_EVAL_SET") == "large"
+CORPUS, GOLDEN = (
+    ("corpus_large.jsonl", "golden_large.jsonl") if LARGE else ("corpus.jsonl", "golden_v1.jsonl")
+)
+REPORT = "retrieval_large" if LARGE else "retrieval"
 # persona -> (department, clearance)
 PERSONAS = {
     "employee": ("OPS", 1),
@@ -120,7 +128,7 @@ async def build(res: Resources, roles: Roles, monkeypatch: pytest.MonkeyPatch) -
         db.add(owner)
         await db.flush()
     keys = {}
-    for item in rows("corpus.jsonl"):
+    for item in rows(CORPUS):
         acl = []
         for entry in item["acl"]:
             if entry == "everyone":
@@ -151,7 +159,7 @@ def allowed(persona: str) -> set[str]:
     department, clearance = PERSONAS[persona]
     return {
         d["key"]
-        for d in rows("corpus.jsonl")
+        for d in rows(CORPUS)
         if d["classification"] <= clearance
         and ("everyone" in d["acl"] or f"dept:{department}" in d["acl"])
     }
@@ -159,7 +167,7 @@ def allowed(persona: str) -> set[str]:
 
 async def evaluate(res: Resources, world: World, config: Config, reranker: Any) -> dict[str, Any]:
     cases, unauthorized = [], 0
-    for case in rows("golden_v1.jsonl"):
+    for case in rows(GOLDEN):
         result = await engine.retrieve(
             res,
             world.subjects[case["persona"]],
@@ -174,6 +182,7 @@ async def evaluate(res: Resources, world: World, config: Config, reranker: Any) 
         unauthorized += len(leaked)
         entry: dict[str, Any] = {
             "id": case["id"],
+            "split": case.get("split", "test"),
             "category": case["category"],
             "sufficient": result.sufficient_evidence,
             "abstain": case["must_abstain"],
@@ -186,6 +195,7 @@ async def evaluate(res: Resources, world: World, config: Config, reranker: Any) 
             relevant = {tuple(e.split("#", 1)) for e in case["expected"]}
             entry |= {
                 "recall5": metrics.recall_at(ranked, relevant, 5),
+                "precision5": metrics.precision_at(ranked, relevant, 5),
                 "mrr": metrics.reciprocal_rank(ranked, relevant),
                 "ndcg10": metrics.ndcg_at(ranked, relevant, 10),
                 "missed": [f"{d}#{s}" for d, s in relevant - set(ranked[:5])],
@@ -202,6 +212,7 @@ async def evaluate(res: Resources, world: World, config: Config, reranker: Any) 
     latencies = sorted(c["latency_ms"] for c in cases)
     return {
         "recall5": average("recall5", cases),
+        "precision5": average("precision5", cases),
         "mrr": average("mrr", cases),
         "ndcg10": average("ndcg10", cases),
         "by_category": {
@@ -216,10 +227,47 @@ async def evaluate(res: Resources, world: World, config: Config, reranker: Any) 
     }
 
 
-def best_threshold(report: dict[str, Any], field: str) -> tuple[float, float]:
+def summary(cases: list[dict[str, Any]]) -> dict[str, Any]:
+    def average(name: str) -> float:
+        values = [c[name] for c in cases if name in c]
+        return round(mean(values), 3) if values else 0.0
+
+    categories = sorted({c["category"] for c in cases if "recall5" in c})
+    return {
+        "questions": len(cases),
+        "recall5": average("recall5"),
+        "precision5": average("precision5"),
+        "mrr": average("mrr"),
+        "ndcg10": average("ndcg10"),
+        "by_category": {
+            k: round(mean(c["recall5"] for c in cases if c["category"] == k and "recall5" in c), 3)
+            for k in categories
+        },
+        "forbidden_hits": sum(len(c["forbidden"]) for c in cases),
+    }
+
+
+def abstention(cases: list[dict[str, Any]], field: str, threshold: float) -> dict[str, float]:
+    """Abstain when the best score is below the threshold: how often that is right."""
+    labelled = [c for c in cases if "recall5" in c or c["abstain"]]
+    predicted = [c for c in labelled if c[field] < threshold]
+    should = [c for c in labelled if c["abstain"]]
+    hits = sum(c["abstain"] for c in predicted)
+    return {
+        "threshold": threshold,
+        "precision": round(hits / len(predicted), 3) if predicted else 0.0,
+        "recall": round(hits / len(should), 3) if should else 0.0,
+    }
+
+
+def best_threshold(
+    report: dict[str, Any], field: str, split: str | None = None
+) -> tuple[float, float]:
     """The cut-off that best separates answerable from unanswerable questions."""
     labelled = [
-        (c[field], "recall5" in c) for c in report["cases"] if "recall5" in c or c["abstain"]
+        (c[field], "recall5" in c)
+        for c in report["cases"]
+        if ("recall5" in c or c["abstain"]) and (split is None or c["split"] == split)
     ]
     positives = sum(label for _, label in labelled)
     best = (0.0, 0.0)
@@ -261,7 +309,8 @@ async def test_golden_set(
     lines = [
         "# Retrieval evaluation",
         "",
-        f"{len(rows('corpus.jsonl'))} documents, {len(rows('golden_v1.jsonl'))} questions.",
+        f"{len(rows(CORPUS))} documents, {len(rows(GOLDEN))} questions"
+        + (" (generated; all splits below, held-out test split at the end)." if LARGE else "."),
         "",
         "| Configuration | Recall@5 | MRR | nDCG@10 | Unauthorized | Superseded hits | p95 ms |",
         "|---|---|---|---|---|---|---|",
@@ -286,15 +335,43 @@ async def test_golden_set(
         )
     default = reports["hybrid, weighted 0.8 (default)"]
     lines += ["", "## Misses of the default configuration", ""]
-    lines += [f"- {c['id']}: {', '.join(c['missed'])}" for c in default["cases"] if c.get("missed")]
+    misses = [f"- {c['id']}: {', '.join(c['missed'])}" for c in default["cases"] if c.get("missed")]
+    lines += misses[:40] + (
+        [f"- ... and {len(misses) - 40} more (see the JSON report)"] if len(misses) > 40 else []
+    )
+    if LARGE:
+        lines += ["", "## Held-out test split (thresholds chosen on val)", ""]
+        lines += [
+            "| Configuration | Recall@5 | Precision@5 | MRR | nDCG@10 "
+            "| Abstain precision | Abstain recall |"
+        ]
+        lines += ["|---|---|---|---|---|---|---|"]
+        for name, r in reports.items():
+            field = "top_score" if "rerank" in name else "similarity"
+            threshold, _ = best_threshold(r, field, "val")
+            test = [c for c in r["cases"] if c["split"] == "test"]
+            s, a = summary(test), abstention(test, field, threshold)
+            r["test"] = s | {"abstention": a}
+            lines.append(
+                f"| {name} | {s['recall5']} | {s['precision5']} | {s['mrr']} | {s['ndcg10']} "
+                f"| {a['precision']} | {a['recall']} |"
+            )
+        default_test = reports["hybrid, weighted 0.8 (default)"]["test"]
+        lines += [
+            "",
+            "Recall@5 on test by category (default): "
+            + ", ".join(f"{k} {v}" for k, v in default_test["by_category"].items()),
+        ]
     out = ROOT / "reports"
     out.mkdir(parents=True, exist_ok=True)
-    (out / "retrieval.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    (out / "retrieval.json").write_text(json.dumps(reports, indent=1), encoding="utf-8")
+    (out / f"{REPORT}.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (out / f"{REPORT}.json").write_text(json.dumps(reports, indent=1), encoding="utf-8")
     print("\n" + "\n".join(lines))
 
     for r in reports.values():
         assert r["forbidden_hits"] == 0
     assert all(r["unauthorized"] == 0 for r in reports.values())
+    if LARGE:  # a measurement at scale; quality floors are set on the hand-written golden set
+        return
     assert default["recall5"] >= 0.90 and default["mrr"] >= 0.80
     assert min(default["by_category"].values()) >= 0.75

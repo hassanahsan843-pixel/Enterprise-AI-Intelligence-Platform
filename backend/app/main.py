@@ -26,7 +26,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             await app.state.resources.close()
 
-    app = FastAPI(title="Enterprise AI Intelligence Platform", version="0.1.0", lifespan=lifespan)
+    # Interactive API docs only where there is no real data. The schema is published in
+    # docs/api/openapi.json instead.
+    hidden = settings.deployed
+    app = FastAPI(
+        title="Enterprise AI Intelligence Platform",
+        version="0.1.0",
+        lifespan=lifespan,
+        docs_url=None if hidden else "/docs",
+        redoc_url=None if hidden else "/redoc",
+        openapi_url=None if hidden else "/openapi.json",
+    )
     # The last one added runs first: request ids exist before protection runs.
     app.add_middleware(ProtectionMiddleware, settings=settings)
     app.add_middleware(RequestContextMiddleware)

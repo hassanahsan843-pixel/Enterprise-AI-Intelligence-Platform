@@ -20,6 +20,7 @@ import { ScrollProgress, ease } from "@/components/ui/motion";
 import { useCan } from "@/lib/permissions";
 
 import { ApiStatus } from "./api-status";
+import { ThemeSwitch } from "./theme-switch";
 import { UserMenu } from "./user-menu";
 
 const links = [
@@ -48,7 +49,7 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
               className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${
-                active ? "text-white" : "text-muted hover:text-foreground"
+                active ? "text-foreground" : "text-muted hover:text-foreground"
               }`}
             >
               {active && (
@@ -118,13 +119,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
         <div className="space-y-3">
           <UserMenu />
+          <ThemeSwitch />
           <ApiStatus />
         </div>
       </aside>
 
       {/* Mobile top bar and drawer */}
       <div className="glass fixed inset-x-0 top-0 z-40 flex items-center justify-between border-x-0 border-t-0 px-4 py-3 md:hidden"
-        style={{ backgroundColor: "rgb(5 7 15 / 0.82)" }}
+        style={{ backgroundColor: "color-mix(in oklab, var(--background) 82%, transparent)" }}
       >
         <Brand />
         <button
@@ -160,6 +162,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </div>
               <div className="space-y-3">
                 <UserMenu />
+                <ThemeSwitch />
                 <ApiStatus />
               </div>
             </motion.aside>

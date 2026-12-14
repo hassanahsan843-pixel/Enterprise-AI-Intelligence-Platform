@@ -22,14 +22,16 @@ from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import reliability
 from app.core.db import tenant_session
 from app.core.resources import Resources
 from app.domain.lifecycle import DocumentStatus as S
 from app.domain.lifecycle import transition
 from app.domain.principals import document_principals
 from app.ingestion import formats, sandbox, services, text
-from app.ingestion.chunking import DEFAULT_CHUNKER, ChunkConfig
+from app.ingestion.chunking import DEFAULT_CHUNKER, ChunkConfig, Draft, count_tokens
 from app.ingestion.errors import PermanentError, Rejected
+from app.ml import doctype
 from app.models.documents import (
     Chunk,
     ChunkEmbeddingBgeM3,
@@ -136,13 +138,22 @@ async def extract(job: Job) -> Apply:
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / f"original.{kind}"
         await services.download(job.res, settings.bucket_originals, job.version.storage_key, path)
-        result = await sandbox.run_parser(
-            kind,
-            path,
-            settings.ocr_languages,
-            settings.parser_timeout_seconds,
-            settings.parser_memory_mb,
-        )
+        if settings.parser_url:
+            result = await sandbox.run_remote(
+                settings.parser_url,
+                kind,
+                path,
+                settings.ocr_languages,
+                settings.parser_timeout_seconds,
+            )
+        else:
+            result = await sandbox.run_parser(
+                kind,
+                path,
+                settings.ocr_languages,
+                settings.parser_timeout_seconds,
+                settings.parser_memory_mb,
+            )
     save = await job.save("extract", result)
 
     async def apply(db: AsyncSession, document: Document, version: DocumentVersion) -> None:
@@ -196,7 +207,11 @@ async def classify(job: Job) -> Apply:
         if "raise_classification" in actions:
             document.classification = max(document.classification, 2)
         if document.document_type is None:
-            document.document_type = text.guess_document_type(document.title, document.title)
+            # Title rules first; the trained classifier only when it is confident (at 0.7 it
+            # made no wrong guess in evaluation: ml/experiments/doctype.json).
+            document.document_type = text.guess_document_type(
+                document.title, document.title
+            ) or doctype.classify(document.title, content)
 
     return _both(save, apply)
 
@@ -210,11 +225,51 @@ def _embed_text(job: Job, path: list[str], content: str) -> str:
     return f"{' | '.join(context)}\n\n{content}"
 
 
+async def _measured(job: Job, drafts: list[Draft], config: ChunkConfig) -> list[tuple[Draft, int]]:
+    """Count tokens with the embedding model's own tokenizer, and split again any chunk the
+    chunker's estimate let grow past the limit (dense numbers, non-Latin scripts)."""
+    async with tenant_session(job.res.sessions, job.tenant_id) as db:
+        model = await embedding_model(db)
+    tokenizer = services.tokenizer_for(job.res.settings, model.model_name)
+    limit = config.max_tokens
+
+    async def fit(draft: Draft, real: int, depth: int) -> list[tuple[Draft, int]]:
+        if real <= limit:
+            return [(draft, real)]
+        if depth == 4:
+            raise PermanentError("chunk_too_large")
+        # Scale this piece's estimate by how far it was off, then measure the new pieces.
+        budget = max(8, count_tokens(draft.content) * limit // real - 1)
+        block = {
+            "type": "paragraph",
+            "text": draft.content,
+            "page": draft.page_start,
+            "level": None,
+        }
+        pieces = list(DEFAULT_CHUNKER.chunk([block], ChunkConfig(budget, 0)))
+        counts = await tokenizer.count([p.content for p in pieces])
+        result: list[tuple[Draft, int]] = []
+        for piece, count in zip(pieces, counts, strict=True):
+            piece.section_path, piece.heading = draft.section_path, draft.heading
+            piece.page_start, piece.page_end = draft.page_start, draft.page_end
+            piece.chunk_type = draft.chunk_type
+            result += await fit(piece, count, depth + 1)
+        return result
+
+    measured: list[tuple[Draft, int]] = []
+    for draft, real in zip(drafts, await tokenizer.count([d.content for d in drafts]), strict=True):
+        measured += await fit(draft, real, 0)
+    return measured
+
+
 async def chunk(job: Job) -> Apply:
     blocks = (await job.load("clean"))["blocks"]
     config = ChunkConfig(job.res.settings.chunk_max_tokens, job.res.settings.chunk_overlap_tokens)
+    drafts = list(DEFAULT_CHUNKER.chunk(blocks, config))
     items = []
-    for ordinal, draft in enumerate(DEFAULT_CHUNKER.chunk(blocks, config)):
+    for ordinal, (draft, tokens) in enumerate(
+        await _measured(job, drafts, config) if drafts else []
+    ):
         embed_text = _embed_text(job, draft.section_path, draft.content)
         items.append(
             {
@@ -225,7 +280,7 @@ async def chunk(job: Job) -> Apply:
                 "section_path": draft.section_path,
                 "heading": draft.heading,
                 "chunk_type": draft.chunk_type,
-                "token_count": draft.token_count,
+                "token_count": tokens,
                 "embed_text": embed_text,
                 "embed_sha256": hashlib.sha256(embed_text.encode()).hexdigest(),
             }
@@ -463,7 +518,7 @@ def stage_event(tenant_id: uuid.UUID, version_id: uuid.UUID, stage: str) -> Outb
         aggregate_type="document_version",
         aggregate_id=version_id,
         event_type="ingest.stage",
-        payload={"version_id": str(version_id), "stage": stage},
+        payload={"version_id": str(version_id), "stage": stage, **reliability.trace_payload()},
     )
 
 
