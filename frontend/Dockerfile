@@ -1,4 +1,4 @@
-FROM node:24-alpine AS base
+FROM node:26-alpine AS base
 RUN npm install -g pnpm@10.18.0
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
@@ -13,7 +13,7 @@ ARG API_INTERNAL_URL=http://backend-api:8000
 ENV API_INTERNAL_URL=$API_INTERNAL_URL
 RUN pnpm build
 
-FROM node:24-alpine AS runtime
+FROM node:26-alpine AS runtime
 # Security fixes for the base image, and no package managers at run time: npm and corepack
 # are not needed to serve the app and carry their own vulnerable dependencies.
 RUN apk upgrade --no-cache \
