@@ -20,7 +20,7 @@
   "dependencies": {
     "@tanstack/react-query": "^5.108.0",
     "geist": "^1.10.0",
-    "lucide-react": "^1.91.0",
+    "lucide-react": "^1.94.0",
     "motion": "^15.0.2",
     "next": "16.5.1",
     "react": "19.3.1",
