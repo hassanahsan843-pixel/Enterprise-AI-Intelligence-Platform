@@ -44,6 +44,10 @@ IDS = {
     "approval_id": "SELECT id FROM approvals",
 }
 
+# Planted in the victim's document. Letters outside hex, so a random request id can never
+# contain it by chance (a bare "4711" once did).
+SECRET = "QUOKKA-4711-ZEBRA"  # noqa: S105  (test data, not a credential)
+
 
 @pytest.fixture
 async def victim(
@@ -57,7 +61,7 @@ async def victim(
     models._FAILURES.clear()
     res.llm = llm.FakeLLM()
     res.settings.similarity_threshold = -1.0
-    secret = files.text(tmp_path / "s.txt", "The vault code is 4711.")
+    secret = files.text(tmp_path / "s.txt", f"The vault code is {SECRET}.")
     assert (await upload(admin, secret, title="Vault", acl="tenant")).status_code == 202
     await drain(res, monkeypatch)
     thread = (await admin.post("/api/v1/chat/conversations", json={})).json()["id"]
@@ -109,11 +113,11 @@ async def test_another_tenant_cannot_reach_any_object(
             )
             tried += 1
             assert response.status_code in (403, 404, 405, 422, 501), (method, url, response.text)
-            assert "4711" not in response.text, url
+            assert SECRET not in response.text, url
         for listing in ("/api/v1/documents", "/api/v1/chat/conversations", "/api/v1/workflows"):
             assert "Vault" not in (await attacker.get(listing)).text, listing
         found = await attacker.post("/api/v1/search", json={"query": "vault code"})
-        assert "4711" not in found.text
+        assert SECRET not in found.text
     assert tried >= 20
 
 

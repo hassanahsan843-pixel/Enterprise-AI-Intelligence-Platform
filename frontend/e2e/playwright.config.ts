@@ -6,7 +6,7 @@ export default defineConfig({
   workers: 1,
   fullyParallel: false,
   retries: 0,
-  timeout: 90_000,
+  timeout: 180_000, // uploads wait up to 120 s for the ingestion pipeline
   expect: { timeout: 20_000 },
   reporter: [["list"]],
   outputDir: "../test-results",

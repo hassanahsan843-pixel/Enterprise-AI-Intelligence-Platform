@@ -1,5 +1,31 @@
 # Changelog
 
+## Unreleased: test audit (2026-12-22)
+
+Unit, boundary, security, integration, system, acceptance and regression testing; the full
+report is `docs/testing/audit-2026-12.md`.
+
+### Fixed
+- Critical: folder and S3 connectors could read another organization's files, because every
+  organization shared one connector root and bucket list. Each now has its own folder and
+  prefix, and `..` is refused in S3 prefixes. **Upgrade note:** move each organization's
+  shared folders to `EAP_CONNECTOR_ROOT/<tenant id>/` and its objects under `<tenant id>/` in
+  the bucket; connectors pointing at the old places stop syncing (422) until then.
+- One malformed outbox event stopped all background work for good; it is now set aside.
+- Reset mails are capped at 3 per account per hour, so an inbox cannot be flooded.
+- A rate-limit counter could be left without an expiry, locking a client out for good.
+- `< /source >` (with spaces) slipped past the prompt-block defusing.
+- Blank questions and searches are refused; cost fields refuse `inf` and `nan`.
+- A security test failed at random when a request id happened to contain "4711".
+- filelock 4.3.0 in the model server (30 advisories).
+
+### Added
+- Tests: OIDC sign-in against a fake identity provider (16), the outbox relay, the S3
+  connector, 83 boundary cases, an end-to-end prompt injection test, rate-limit and reset-cap
+  boundaries, and web tests for the CSP proxy, answer actions and MFA flows. Answer rendering and
+  MFA settings are inside the web coverage gate.
+- Release gates on the held-out split of the large evaluation set.
+
 ## Unreleased: engineering audit follow-up (2026-12-13)
 
 No paid service, deployment or new model download; only free development and security tools.

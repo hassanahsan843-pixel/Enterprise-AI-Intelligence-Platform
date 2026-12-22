@@ -19,6 +19,7 @@ from app.services.audit import Client
 
 BAD_CREDENTIALS = "Incorrect company, email or password"
 MFA_ATTEMPTS = 5
+RESET_MAILS_PER_HOUR = 3
 RESET_LIFETIME = timedelta(minutes=30)
 INVITE_LIFETIME = timedelta(hours=24)
 
@@ -229,7 +230,11 @@ async def forgot_password(res: Resources, client: Client, tenant_slug: str, emai
         return
     async with tenant_session(res.sessions, tenant_id) as db:
         user_id = await db.scalar(select(User.id).where(User.email == email))
-    if user_id is not None:
+    # At most a few mails per account per hour, however many addresses ask: otherwise anyone
+    # could flood an inbox. Silent, so the answer never tells whether the account exists.
+    if user_id is not None and await ratelimit.allow(
+        res.redis, "forgot-account", (str(tenant_id), str(user_id)), RESET_MAILS_PER_HOUR, 3600
+    ):
         await send_reset_link(res, tenant_id, user_id, client)
 
 

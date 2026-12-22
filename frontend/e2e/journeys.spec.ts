@@ -42,7 +42,8 @@ async function upload(page: Page, title: string, body: string) {
   await page.getByLabel("Everyone in the company can read it").check();
   await page.getByRole("button", { name: "Upload" }).click();
   const row = page.getByRole("row", { name: new RegExp(title) });
-  await expect(row).toContainText("published", { timeout: 60_000 });
+  // Virus scan, parsing and embedding on CPU: under load this has taken over 50 s.
+  await expect(row).toContainText("published", { timeout: 120_000 });
 }
 
 async function ask(page: Page, question: string) {

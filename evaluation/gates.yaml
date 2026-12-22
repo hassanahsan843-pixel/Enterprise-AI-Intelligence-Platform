@@ -9,3 +9,9 @@
 - {name: expected facts present, report: answers, path: [summary, answers with every expected fact], min: 0.90}
 - {name: unreadable documents cited, report: answers, path: [summary, unreadable documents cited], max: 0}
 - {name: failed answers, report: answers, path: [summary, failed], max: 0}
+# The large generated set (500 documents, 1,000 questions): its held-out test split was never
+# used to choose a setting, so these are the honest numbers.
+- {name: held-out recall@5 (large set), report: retrieval_large, path: ["hybrid, weighted 0.8 (default)", test, recall5], min: 0.90}
+- {name: held-out MRR (large set), report: retrieval_large, path: ["hybrid, weighted 0.8 (default)", test, mrr], min: 0.85}
+- {name: held-out superseded hits (large set), report: retrieval_large, path: ["hybrid, weighted 0.8 (default)", test, forbidden_hits], max: 0}
+- {name: unauthorized chunks retrieved (large set), report: retrieval_large, path: ["hybrid, weighted 0.8 (default)", unauthorized], max: 0}

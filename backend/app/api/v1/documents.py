@@ -263,7 +263,7 @@ async def list_connectors(
 @router.post("/admin/connectors", status_code=201)
 async def create_connector(body: ConnectorWrite, request: Request) -> ConnectorOut:
     ctx, res = current(request), resources(request)
-    config = connectors.check_config(res.settings, body.kind, body.config)
+    config = connectors.check_config(res.settings, ctx.tenant_id, body.kind, body.config)
     try:
         async with transaction(request) as db:
             found = ConnectorConfig(
@@ -293,8 +293,8 @@ async def get_connector(connector_id: UUID, request: Request) -> ConnectorOut:
 async def update_connector(
     connector_id: UUID, body: ConnectorWrite, request: Request
 ) -> ConnectorOut:
-    res = resources(request)
-    config = connectors.check_config(res.settings, body.kind, body.config)
+    ctx, res = current(request), resources(request)
+    config = connectors.check_config(res.settings, ctx.tenant_id, body.kind, body.config)
     async with transaction(request) as db:
         found = await _connector(db, connector_id)
         if body.kind != found.kind:

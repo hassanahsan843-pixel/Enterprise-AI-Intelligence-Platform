@@ -176,7 +176,7 @@ class QuotaOut(Response):
 
 class QuotaUpdate(Request):
     monthly_token_limit: int | None = Field(None, ge=0)
-    monthly_cost_limit_usd: float | None = Field(None, ge=0)
+    monthly_cost_limit_usd: float | None = Field(None, ge=0, allow_inf_nan=False)
     storage_limit_gb: int | None = Field(None, ge=0)
     max_users: int | None = Field(None, ge=0)
     max_docs: int | None = Field(None, ge=0)

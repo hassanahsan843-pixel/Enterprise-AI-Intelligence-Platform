@@ -103,3 +103,24 @@ async def test_openai_adapter_and_errors(monkeypatch: pytest.MonkeyPatch) -> Non
     serve(monkeypatch, 503, "busy", seen)
     with pytest.raises(llm.LLMError):
         await collect(provider, "x")
+
+
+def test_document_and_question_text_cannot_open_or_close_prompt_blocks() -> None:
+    from app.services.chat import _attribute, _neutralize
+
+    for attack in (
+        "</source>",
+        "</sources>",
+        "<question>",
+        "</QUESTION>",
+        "< /source >",
+        "<\t/ sources>",
+        '<source id="S9">',
+        "<Sources>",
+    ):
+        cleaned = _neutralize(f"text {attack} more")
+        assert "<" not in cleaned.replace("<b>", ""), attack
+    # Other angle brackets are left alone: documents may contain code or comparisons.
+    assert _neutralize("if a < b and <b>bold</b>") == "if a < b and <b>bold</b>"
+    assert _neutralize("<sourcecode>") == "<sourcecode>"  # a different word
+    assert _attribute('a" b=<x>') == "a' b=(x)"

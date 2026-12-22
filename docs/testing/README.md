@@ -4,6 +4,8 @@
 |---|---|---|
 | Unit and integration | `backend/tests/{unit,integration}` | `docker compose run --rm backend-tools python -m pytest` |
 | Security (all routes) | `backend/tests/security` | part of the same run |
+| Boundary values | `backend/tests/unit/test_boundaries.py` | part of the same run |
+| Single sign-on (fake identity provider) | `backend/tests/integration/test_oidc.py` | part of the same run |
 | Web components | `frontend/src/**/*.test.ts*` | `pnpm test` |
 | Browser journeys and accessibility (axe, WCAG 2.2 AA, both themes) | `frontend/e2e` | `make e2e` or `./dev.ps1 e2e` |
 | Retrieval and answer quality | `backend/tests/integration/test_*_eval.py` | see `docs/experiments` |
@@ -14,9 +16,10 @@
 | Document type classifier | `ml/training/doctype` | see `docs/ml` |
 | API fuzzing | `evaluation/fuzz/fuzz_api.py` | see the file |
 
-Last full run, 2026-12-14: backend 634 passed, 3 skipped, coverage 89.7% (lines and branches,
-floor 85%); web components 39 passed; browser 10 passed, with no axe violations on login, chat,
-search, documents, workspace and settings in either theme.
+Last full run, 2026-12-22: backend 741 passed, 3 skipped, coverage 91.6% (lines and branches,
+floor 85%); web components 50 passed (gate 95.7%); browser 10 passed, with no axe violations on
+login, chat, search, documents, workspace and settings in either theme. The test audit, with
+its findings, boundary values and acceptance matrix, is [audit-2026-12.md](audit-2026-12.md).
 
 ## Load test results (development machine, 12 cores, whole stack in Docker, 2026-12-13)
 

@@ -4,7 +4,7 @@ from uuid import UUID
 
 from pydantic import Field, field_validator
 
-from app.schemas.common import Entity, LongText, Name, Request, Response
+from app.schemas.common import Entity, LongText, Name, Query, Request, Response
 
 Purpose = Literal["chat", "embedding", "rerank", "classify", "vision", "speech", "judge"]
 
@@ -37,8 +37,8 @@ class ModelWrite(Request):
     version: Name
     params: dict[str, Any] = {}
     dim: int | None = Field(None, gt=0)
-    cost_input_per_1k: float = Field(0, ge=0)
-    cost_output_per_1k: float = Field(0, ge=0)
+    cost_input_per_1k: float = Field(0, ge=0, allow_inf_nan=False)
+    cost_output_per_1k: float = Field(0, ge=0, allow_inf_nan=False)
     data_policy: Literal["external_allowed", "private_only"] = "external_allowed"
     status: Literal["candidate", "active", "deprecated"] = "candidate"
     is_default: bool = False
@@ -77,7 +77,7 @@ class DatasetOut(Entity):
 
 class EvalCaseIn(Request):
     category: Name
-    question: str = Field(min_length=1, max_length=2000)
+    question: Query
     expected_doc_ids: list[UUID] = Field([], max_length=20)
     expected_answer: str | None = Field(None, max_length=4000)
     must_abstain: bool = False

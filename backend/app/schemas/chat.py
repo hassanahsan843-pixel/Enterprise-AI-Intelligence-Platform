@@ -4,7 +4,7 @@ from uuid import UUID
 
 from pydantic import Field
 
-from app.schemas.common import Entity, LongText, Name, Request, Response
+from app.schemas.common import Entity, LongText, Name, Question, Request, Response
 
 MessageStatus = Literal["streaming", "complete", "failed", "cancelled", "abstained"]
 
@@ -49,7 +49,7 @@ class MessageOut(Entity):
 
 class ChatStreamRequest(Request):
     conversation_id: UUID
-    content: str = Field(min_length=1, max_length=4000)
+    content: Question
     client_message_id: str = Field(min_length=1, max_length=64)
     workspace_id: UUID | None = None
     attachment_ids: list[UUID] = Field(default=[], max_length=10)

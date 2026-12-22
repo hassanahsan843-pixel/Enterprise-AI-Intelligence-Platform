@@ -376,6 +376,41 @@ def outbox(monkeypatch: pytest.MonkeyPatch) -> list[EmailMessage]:
     return sent
 
 
+async def test_rate_limit_counters_at_their_boundary(app: Any) -> None:
+    from fastapi import HTTPException
+
+    from app.services import ratelimit
+
+    redis = app.state.resources.redis
+    parts = (uuid.uuid4().hex,)
+    for _ in range(3):
+        await ratelimit.hit(redis, "bva", parts, limit=3, window=30)  # exactly at the limit
+    with pytest.raises(HTTPException) as caught:
+        await ratelimit.hit(redis, "bva", parts, limit=3, window=30)  # one over
+    assert caught.value.status_code == 429
+    assert 1 <= int(caught.value.headers["Retry-After"]) <= 30
+    # Every counter expires, including one created by a single call.
+    assert 0 < await redis.ttl(ratelimit._key("bva", *parts)) <= 30
+    other = (uuid.uuid4().hex,)
+    assert [await ratelimit.allow(redis, "bva", other, 2) for _ in range(3)] == [True, True, False]
+    assert await redis.ttl(ratelimit._key("bva", *other)) > 0
+
+
+async def test_reset_mails_are_capped_per_account_without_saying_so(
+    browser: Browser, company: Company, outbox: list[EmailMessage]
+) -> None:
+    from app.services.auth import RESET_MAILS_PER_HOUR
+
+    body = {"tenant_slug": company.slug, "email": company.users["employee"].email}
+    for _ in range(RESET_MAILS_PER_HOUR + 2):
+        response = await browser.post("/api/v1/auth/password/forgot", json=body)
+        assert response.status_code == 202  # the same answer, sent or not
+    assert len(outbox) == RESET_MAILS_PER_HOUR  # the 3rd is sent, the 4th and 5th are not
+    other = {"tenant_slug": company.slug, "email": company.users["admin"].email}
+    assert (await browser.post("/api/v1/auth/password/forgot", json=other)).status_code == 202
+    assert len(outbox) == RESET_MAILS_PER_HOUR + 1  # the cap is per account
+
+
 async def test_password_reset(
     browser: Browser, second: Browser, company: Company, outbox: list[EmailMessage]
 ) -> None:

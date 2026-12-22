@@ -6,11 +6,14 @@ a new version of its document, and an unchanged one is skipped. A file that disa
 deleted only when the connector says so ("delete_missing"), because a moved or renamed
 folder must not wipe the library.
 
-The sources a tenant may name are fenced by the platform's settings: folders must sit under
-EAP_CONNECTOR_ROOT and buckets must be listed in EAP_CONNECTOR_BUCKETS, so one tenant can
-never read the platform's own buckets or another tenant's files. Cloud kinds (SharePoint,
-Google Drive, OneDrive, APIs, databases) can be configured but need credentials and network
-access to their services, which this deployment does not have; their sync is refused.
+The sources a tenant may name are fenced by the platform's settings and by the tenant: folders
+must sit under EAP_CONNECTOR_ROOT/<tenant id>/ and objects under <tenant id>/ in a bucket listed
+in EAP_CONNECTOR_BUCKETS, so one tenant can never read the platform's own buckets or another
+tenant's files, even when an installation shares one root or bucket between them.
+
+Cloud kinds (SharePoint, Google Drive, OneDrive, APIs, databases) can be configured but need
+credentials and network access to their services, which this deployment does not have; their
+sync is refused.
 """
 
 import hashlib
@@ -24,7 +27,7 @@ from typing import Any
 
 import structlog
 from fastapi import HTTPException, UploadFile
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from app.core.config import Settings
 from app.core.context import RequestContext
@@ -58,8 +61,19 @@ class S3Config(Common):
     bucket: str = Field(min_length=3, max_length=63)
     prefix: str = Field("", max_length=500)
 
+    @field_validator("prefix")
+    @classmethod
+    def _inside(cls, value: str) -> str:
+        # Some S3 servers store keys as file paths and resolve "..": never let one climb out of
+        # the organization's folder.
+        if ".." in value.replace("\\", "/").split("/") or "\x00" in value:
+            raise ValueError("the prefix may not contain '..'")
+        return value
 
-def check_config(settings: Settings, kind: str, config: dict[str, Any]) -> dict[str, Any]:
+
+def check_config(
+    settings: Settings, tenant_id: uuid.UUID, kind: str, config: dict[str, Any]
+) -> dict[str, Any]:
     """Validate a connector's settings and its fence. Cloud kinds keep what was given."""
     if kind not in LOCAL_KINDS:
         return config
@@ -68,22 +82,29 @@ def check_config(settings: Settings, kind: str, config: dict[str, Any]) -> dict[
     except ValidationError as exc:
         raise HTTPException(422, f"Invalid connector config: {exc.errors()[0]['msg']}") from exc
     if isinstance(parsed, FolderConfig):
-        _folder(settings, parsed.path)
+        _folder(settings, tenant_id, parsed.path)
     elif isinstance(parsed, S3Config) and parsed.bucket not in settings.connector_buckets:
         raise HTTPException(422, "That bucket is not open to connectors (EAP_CONNECTOR_BUCKETS)")
     _acl(parsed.acl)
     return parsed.model_dump()
 
 
-def _folder(settings: Settings, relative: str) -> Path:
+def _folder(settings: Settings, tenant_id: uuid.UUID, relative: str) -> Path:
     if not settings.connector_root:
         raise HTTPException(422, "Folder connectors are off (EAP_CONNECTOR_ROOT is not set)")
-    root = Path(settings.connector_root).resolve()
+    root = (Path(settings.connector_root) / str(tenant_id)).resolve()
     target = (root / relative).resolve()
     # resolve() follows links, so a link pointing outside the root is caught here too.
     if not target.is_relative_to(root) or not target.is_dir():
-        raise HTTPException(422, "The folder must be an existing folder under the connector root")
+        raise HTTPException(
+            422, "The folder must be an existing folder under this organization's connector root"
+        )
     return target
+
+
+def _prefix(tenant_id: uuid.UUID, prefix: str) -> str:
+    """Where a tenant's objects live in a shared bucket."""
+    return f"{tenant_id}/{prefix.lstrip('/')}"
 
 
 def _acl(entries: list[str]) -> list[AclEntry]:
@@ -104,10 +125,12 @@ class Item:
     data: bytes
 
 
-async def _list(res: Resources, kind: str, config: dict[str, Any]) -> AsyncIterator[Item]:
+async def _list(
+    res: Resources, tenant_id: uuid.UUID, kind: str, config: dict[str, Any]
+) -> AsyncIterator[Item]:
     count = 0
     if kind == "folder":
-        root = _folder(res.settings, config["path"])
+        root = _folder(res.settings, tenant_id, config["path"])
         for path in sorted(root.rglob("*")):
             if path.is_symlink() or not path.is_file():
                 continue  # links could lead out of the fence
@@ -119,7 +142,8 @@ async def _list(res: Resources, kind: str, config: dict[str, Any]) -> AsyncItera
         return
     async with res.s3() as client:
         paginator = client.get_paginator("list_objects_v2")
-        async for page in paginator.paginate(Bucket=config["bucket"], Prefix=config["prefix"]):
+        prefix = _prefix(tenant_id, config["prefix"])
+        async for page in paginator.paginate(Bucket=config["bucket"], Prefix=prefix):
             for entry in page.get("Contents", []):
                 count += 1
                 if count > MAX_FILES:
@@ -155,7 +179,7 @@ async def sync(
             )
         if not connector.enabled:
             raise HTTPException(409, "The connector is disabled")
-        config = check_config(res.settings, connector.kind, connector.config)
+        config = check_config(res.settings, ctx.tenant_id, connector.kind, connector.config)
         seen: dict[str, dict[str, str]] = json.loads(connector.cursor or "{}")
         run = ConnectorSyncRun(tenant_id=ctx.tenant_id, connector_id=connector.id, status="running")
         db.add(run)
@@ -165,7 +189,7 @@ async def sync(
     now: dict[str, dict[str, str]] = {}
     status = "failed"
     try:
-        async for item in _list(res, connector.kind, config):
+        async for item in _list(res, ctx.tenant_id, connector.kind, config):
             digest = hashlib.sha256(item.data).hexdigest()
             before = seen.get(item.name)
             if before and before["sha256"] == digest:

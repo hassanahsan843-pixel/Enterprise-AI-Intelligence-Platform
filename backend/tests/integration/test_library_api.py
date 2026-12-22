@@ -310,11 +310,13 @@ async def test_folder_connector_syncs_incrementally(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     root = tmp_path / "shares"
-    source = root / "hr"
+    source = root / str(company.tenant_id) / "hr"  # each organization has its own folder
     source.mkdir(parents=True)
     (source / "leave.txt").write_text("Leave is 25 days.", encoding="utf-8")
     (source / "notes.exe").write_bytes(b"MZ")  # not a supported format: skipped
     (root / "secret.txt").write_text("Outside the connector's folder.", encoding="utf-8")
+    neighbour = root / str(uuid.uuid4()) / "hr"  # another organization's folder
+    neighbour.mkdir(parents=True)
     body: dict[str, Any] = {"name": "HR share", "kind": "folder", "config": {"path": "hr"}}
 
     off = await admin.post("/api/v1/admin/connectors", json=body)
@@ -322,6 +324,11 @@ async def test_folder_connector_syncs_incrementally(
     monkeypatch.setattr(res.settings, "connector_root", str(root))
     escape = await admin.post("/api/v1/admin/connectors", json=body | {"config": {"path": "../.."}})
     assert escape.status_code == 422
+    for path in ("..", f"../{neighbour.parent.name}/hr", str(neighbour)):
+        refused = await admin.post(
+            "/api/v1/admin/connectors", json=body | {"config": {"path": path}}
+        )
+        assert refused.status_code == 422, path
     s3 = await admin.post(
         "/api/v1/admin/connectors",
         json={"name": "b", "kind": "s3", "config": {"bucket": res.settings.bucket_originals}},
@@ -361,6 +368,39 @@ async def test_folder_connector_syncs_incrementally(
         await admin.post(f"/api/v1/admin/connectors/{cloud.json()['id']}/sync")
     ).status_code == 422
     assert (await admin.delete(url)).status_code == 204
+
+
+async def test_s3_connector_reads_only_this_organizations_prefix(
+    admin: Browser, res: Resources, company: Company, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    bucket = "connector-test"
+    async with res.s3() as s3:
+        try:
+            await s3.create_bucket(Bucket=bucket)
+        except s3.exceptions.ClientError:
+            pass  # left by an earlier run
+        mine = f"{company.tenant_id}/hr/leave.txt"
+        theirs = f"{uuid.uuid4()}/hr/salaries.txt"
+        await s3.put_object(Bucket=bucket, Key=mine, Body=b"Leave is 25 days.")
+        await s3.put_object(Bucket=bucket, Key=theirs, Body=b"Another organization's file.")
+        await s3.put_object(Bucket=bucket, Key=f"{company.tenant_id}/hr/x.exe", Body=b"MZ")
+    body: dict[str, Any] = {"name": "HR bucket", "kind": "s3", "config": {"bucket": bucket}}
+    assert (await admin.post("/api/v1/admin/connectors", json=body)).status_code == 422
+    monkeypatch.setattr(res.settings, "connector_buckets", [bucket])
+    created = await admin.post("/api/v1/admin/connectors", json=body)
+    assert created.status_code == 201, created.text
+    url = f"/api/v1/admin/connectors/{created.json()['id']}"
+    # Even with an empty prefix, the listing starts inside this organization's folder.
+    first = await admin.post(f"{url}/sync")
+    assert first.json() == {"added": 1, "updated": 0, "unchanged": 0, "deleted": 0, "failed": 0}
+    other = theirs.split("/")[0]
+    for prefix in (f"../{other}/", f"hr/../../{other}/", "..", f"..\\{other}"):
+        escape = body | {"config": {"bucket": bucket, "prefix": prefix}}
+        assert (await admin.patch(url, json=escape)).status_code == 422, prefix
+    assert (await admin.post(f"{url}/sync")).json()["unchanged"] == 1
+    await drain(res, monkeypatch)
+    titles = [d["title"] for d in (await admin.get("/api/v1/documents")).json()["items"]]
+    assert titles == ["leave"]
 
 
 async def test_busy_processes_and_spent_budgets_refuse_new_answers(

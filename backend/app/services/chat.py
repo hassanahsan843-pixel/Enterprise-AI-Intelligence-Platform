@@ -400,7 +400,8 @@ def _audit(
 
 def _neutralize(value: str) -> str:
     """Document and question text cannot close its own block and pose as instructions."""
-    return re.sub(r"<(/?)(sources?|question)", r"(\1\2", value, flags=re.IGNORECASE)
+    # Spaces inside the tag ("< /source >") are allowed by some readers, so they are matched too.
+    return re.sub(r"<\s*(/?)\s*(sources?|question)\b", r"(\1\2", value, flags=re.IGNORECASE)
 
 
 def _attribute(value: str) -> str:

@@ -5,7 +5,7 @@ from uuid import UUID
 from pydantic import Field
 
 from app.domain.lifecycle import DocumentStatus
-from app.schemas.common import Classification, Entity, Name, Request, Response
+from app.schemas.common import Classification, Entity, Name, Query, Request, Response
 
 
 class DocumentOut(Entity):
@@ -116,7 +116,7 @@ class SearchFilters(Request):
 
 
 class SearchRequest(Request):
-    query: str = Field(min_length=1, max_length=2000)
+    query: Query
     filters: SearchFilters = SearchFilters()
     mode: Literal["fast", "accurate"] = "accurate"
     limit: int = Field(20, ge=1, le=100)
