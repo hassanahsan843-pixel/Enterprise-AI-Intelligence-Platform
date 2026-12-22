@@ -35,6 +35,7 @@ async function signIn(page: Page, mailbox: string) {
 for (const theme of ["dark", "light"] as const) {
   test(`pages pass automatic accessibility checks (${theme} theme)`, async ({ page, context }) => {
     await context.addCookies([{ name: "eap_theme", value: theme, url: "http://localhost:3000" }]);
+    await check(page, "/");
     await check(page, "/login");
     await signIn(page, "employee");
     for (const path of ["/chat", "/search", "/documents", "/workspace", "/settings"]) {

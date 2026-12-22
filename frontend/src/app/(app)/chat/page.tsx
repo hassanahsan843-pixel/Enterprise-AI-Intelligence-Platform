@@ -42,6 +42,7 @@ import {
 import { Markdown } from "@/components/chat/markdown";
 import { Avatar, Bubble, messageSchema } from "@/components/chat/message";
 import { LiquidButton } from "@/components/ui/liquid";
+import { PageFlip } from "@/components/ui/page-flip";
 import { BlurText, TypingDots, ease } from "@/components/ui/motion";
 import { apiFetch } from "@/lib/api";
 import { streamAnswer } from "@/lib/chat-stream";
@@ -437,17 +438,7 @@ export default function Page() {
         <div className="flex-1 space-y-5 pb-6 text-sm">
           {empty && (
             <div className="flex flex-col items-center pt-10 text-center md:pt-20">
-              <motion.div
-                initial={{ scale: 0.5, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ type: "spring", stiffness: 200, damping: 16 }}
-                className="relative mb-6 grid size-20 place-items-center"
-              >
-                <span className="absolute inset-0 rounded-full blur-2xl" style={{ background: "var(--brand)", opacity: 0.5, animation: "float 6s ease-in-out infinite" }} />
-                <span className="relative grid size-16 place-items-center rounded-2xl text-white" style={{ background: "var(--brand)" }}>
-                  <Sparkles className="size-7" aria-hidden />
-                </span>
-              </motion.div>
+              <PageFlip />
               <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">
                 <BlurText text="What would you like to know?" />
               </h2>
@@ -497,8 +488,7 @@ export default function Page() {
                   key="question"
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="ml-auto max-w-[85%] rounded-2xl rounded-br-md px-4 py-2.5 text-white"
-                  style={{ background: "linear-gradient(135deg, rgb(124 92 255 / 0.9), rgb(79 140 255 / 0.85))" }}
+                  className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-white"
                 >
                   {live.question}
                 </motion.p>
@@ -541,7 +531,7 @@ export default function Page() {
           ) : (
             <form
               onSubmit={submit}
-              className="card flex items-center gap-2 rounded-2xl bg-[var(--composer)] p-2 transition focus-within:shadow-[0_0_0_1px_rgb(124_92_255/0.5),0_10px_50px_-10px_rgb(124_92_255/0.6)]"
+              className="card flex items-center gap-2 bg-[var(--composer)] p-2 transition focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/20"
             >
               <input
                 aria-label="Your question"

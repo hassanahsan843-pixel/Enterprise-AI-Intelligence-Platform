@@ -24,14 +24,13 @@ export function PageHeader({
     <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div className="flex items-center gap-4">
         <motion.span
-          initial={{ scale: 0.6, opacity: 0, rotate: -20 }}
-          animate={{ scale: 1, opacity: 1, rotate: 0 }}
-          transition={{ type: "spring", stiffness: 260, damping: 18 }}
-          className="relative grid size-12 place-items-center rounded-2xl"
-          style={{ background: "linear-gradient(135deg, rgb(124 92 255 / 0.25), rgb(34 211 238 / 0.15))" }}
+          initial={{ opacity: 0, rotateY: -180 }}
+          animate={{ opacity: 1, rotateY: 0 }}
+          transition={{ duration: 0.9, ease }}
+          style={{ transformPerspective: 500 }}
+          className="grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-panel"
         >
-          <span className="absolute inset-0 rounded-2xl border border-tint/10" />
-          <Icon className="size-5 text-white" aria-hidden />
+          <Icon className="size-5 text-accent" aria-hidden />
         </motion.span>
         <div>
           <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">

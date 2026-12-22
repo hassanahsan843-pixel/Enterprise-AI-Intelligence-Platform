@@ -26,7 +26,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     <AppShell>
       <nav
         aria-label="Administration"
-        className="card table-wrap mb-8 flex gap-1 rounded-2xl p-1.5 text-sm [scrollbar-width:none]"
+        className="card table-wrap mb-8 flex gap-1 p-1.5 text-sm [scrollbar-width:none]"
       >
         {links.map((link) => {
           const active = pathname === link.href;
@@ -35,15 +35,14 @@ export default function Layout({ children }: { children: ReactNode }) {
               key={link.href}
               href={link.href}
               aria-current={active ? "page" : undefined}
-              className={`relative shrink-0 rounded-xl px-3.5 py-2 whitespace-nowrap transition-colors ${
+              className={`relative shrink-0 rounded-lg px-3.5 py-2 whitespace-nowrap transition-colors ${
                 active ? "text-foreground" : "text-muted hover:text-foreground"
               }`}
             >
               {active && (
                 <motion.span
                   layoutId="admin-tab"
-                  className="absolute inset-0 rounded-xl"
-                  style={{ background: "linear-gradient(135deg, rgb(124 92 255 / 0.4), rgb(79 140 255 / 0.25))" }}
+                  className="absolute inset-0 rounded-lg bg-primary/20"
                   transition={{ type: "spring", stiffness: 400, damping: 34 }}
                 />
               )}

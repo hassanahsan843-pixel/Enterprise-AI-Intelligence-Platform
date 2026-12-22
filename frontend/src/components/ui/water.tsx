@@ -93,10 +93,10 @@ void main() {
   // Refract the colour field below the surface.
   vec2 r = uv + n.xy * 0.09;
   float t = uTime;
-  vec3 col = vec3(0.016, 0.024, 0.055);
-  col += vec3(0.49, 0.36, 1.00) * 0.42 * blob(r, vec2(0.12 + 0.06 * sin(t * 0.07), 0.92), 0.55, aspect);
-  col += vec3(0.13, 0.83, 0.93) * 0.26 * blob(r, vec2(0.98, 0.78 + 0.08 * cos(t * 0.09)), 0.48, aspect);
-  col += vec3(0.31, 0.55, 1.00) * 0.30 * blob(r, vec2(0.45 + 0.1 * sin(t * 0.05), -0.08), 0.62, aspect);
+  vec3 col = vec3(0.043, 0.059, 0.094);
+  col += vec3(0.21, 0.39, 0.91) * 0.05 * blob(r, vec2(0.12 + 0.06 * sin(t * 0.07), 0.92), 0.55, aspect);
+  col += vec3(0.30, 0.44, 0.78) * 0.03 * blob(r, vec2(0.98, 0.78 + 0.08 * cos(t * 0.09)), 0.48, aspect);
+  col += vec3(0.18, 0.30, 0.66) * 0.04 * blob(r, vec2(0.45 + 0.1 * sin(t * 0.05), -0.08), 0.62, aspect);
 
   // Light on the floor, focused by the waves.
   float c = caustics(r * vec2(aspect, 1.0) * 4.0, t);
@@ -107,11 +107,11 @@ void main() {
   vec3 halfway = normalize(light + vec3(0.0, 0.0, 1.0));
   float spec = pow(max(dot(n, halfway), 0.0), 160.0);
   col += vec3(0.85, 0.92, 1.0) * spec * 0.55 * uIntensity;
-  col += vec3(0.55, 0.45, 1.0) * pow(1.0 - n.z, 1.6) * 1.4 * uIntensity;
+  col += vec3(0.40, 0.54, 0.95) * pow(1.0 - n.z, 1.6) * 1.4 * uIntensity;
 
   // Keep the edges and the reading area calm.
   vec2 v = uv - 0.5;
-  col *= 1.0 - dot(v, v) * 0.9;
+  col *= 1.0 - dot(v, v) * 0.15;
   outColor = vec4(col, 1.0);
 }`;
 

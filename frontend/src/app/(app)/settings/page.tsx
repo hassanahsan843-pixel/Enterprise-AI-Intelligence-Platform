@@ -86,7 +86,7 @@ export default function Page() {
                         animate={{ scaleX: 1 }}
                         transition={{ delay: 0.2 + index * 0.1, duration: 0.5, ease }}
                         className="h-1.5 flex-1 origin-left rounded-full"
-                        style={{ background: index <= profile.data.clearance_level ? "var(--brand)" : "rgb(var(--tint) / 0.08)" }}
+                        style={{ background: index <= profile.data.clearance_level ? "var(--primary)" : "rgb(var(--tint) / 0.08)" }}
                       />
                     ))}
                   </div>

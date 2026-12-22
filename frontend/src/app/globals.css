@@ -1,75 +1,94 @@
 @import "tailwindcss";
 
-/* Ink-and-aurora palette: a deep navy base, violet-to-cyan brand gradient, and calm status
-   colours. Every text colour meets WCAG AA on --background. */
+/* Ink and highlighter: a blue-black ground, one cobalt for actions, and a marker yellow kept
+   for one meaning only, the passage an answer rests on. Text colours meet WCAG AA on
+   --background and --panel. */
 :root {
-  --background: #05070f;
-  --background-2: #0a0e1a;
+  --background: #0b0f18;
+  --background-2: #121826;
+  --panel: #121826;
   --surface: rgb(255 255 255 / 0.035);
   --surface-strong: rgb(255 255 255 / 0.06);
-  --foreground: #e7eaf3;
-  --muted: #8d95aa;
-  --border: rgb(148 163 184 / 0.14);
-  --border-strong: rgb(148 163 184 / 0.26);
-  --primary: #7c5cff;
-  --primary-2: #4f8cff;
-  --accent: #22d3ee;
-  --success: #34d399;
-  --warning: #fbbf24;
-  --danger: #f87171;
-  --brand: linear-gradient(135deg, #8b6bff 0%, #4f8cff 52%, #22d3ee 100%);
-  --glow: 0 0 0 1px rgb(124 92 255 / 0.35), 0 8px 40px -8px rgb(124 92 255 / 0.55);
+  --foreground: #e8ecf4;
+  --muted: #9aa4b8;
+  --border: rgb(160 176 208 / 0.15);
+  --border-strong: rgb(160 176 208 / 0.3);
+  --primary: #3563e9;
+  --primary-rgb: 53 99 233;
+  --accent: #8fb0ff;
+  --accent-rgb: 143 176 255;
+  --mark: #ffd24a;
+  --mark-ink: #1b1600;
+  --success: #4ccf9a;
+  --warning: #f2b94b;
+  --danger: #f98080;
+  /* The sheets of the 3D scene and the flipping page (hex only: WebGL reads these). */
+  --paper: #e3e9f4;
+  --paper-ink: #66748f;
+  --paper-back: #26324d;
   /* Surfaces are tints of this colour: white on the dark theme, ink on the light one. */
   --tint: 255 255 255;
   --shadow: 0 0 0;
-  --composer: rgb(10 14 26 / 0.85);
+  --composer: #161d2d;
   color-scheme: dark;
 }
 
 /* Light theme: chosen in the user menu (a cookie the server reads), or the system's choice
-   when none was made. Text colours meet WCAG AA on --background. */
+   when none was made. */
 :root[data-theme="light"] {
-  --background: #f6f7fb;
+  --background: #f2f4f8;
   --background-2: #ffffff;
+  --panel: #ffffff;
   --surface: rgb(15 23 42 / 0.03);
   --surface-strong: rgb(15 23 42 / 0.06);
-  --foreground: #0f172a;
-  --muted: #4b5568;
+  --foreground: #10182a;
+  --muted: #4d596e;
   --border: rgb(15 23 42 / 0.12);
-  --border-strong: rgb(15 23 42 / 0.24);
-  --primary: #5b3df5;
-  --primary-2: #2f6fe8;
-  --accent: #0e7490;
+  --border-strong: rgb(15 23 42 / 0.26);
+  --primary: #1f4fd8;
+  --primary-rgb: 31 79 216;
+  --accent: #1f4fd8;
+  --accent-rgb: 31 79 216;
+  --mark: #ffdc5e;
+  --mark-ink: #1b1600;
   --success: #047857;
-  --warning: #a16207;
+  --warning: #8f5a00;
   --danger: #b91c1c;
-  --glow: 0 0 0 1px rgb(91 61 245 / 0.3), 0 8px 30px -10px rgb(91 61 245 / 0.45);
+  --paper: #ffffff;
+  --paper-ink: #8794ab;
+  --paper-back: #bcc8de;
   --tint: 15 23 42;
-  --shadow: 100 116 139;
-  --composer: rgb(255 255 255 / 0.9);
+  --shadow: 71 85 115;
+  --composer: #ffffff;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: light) {
   :root:not([data-theme]) {
-    --background: #f6f7fb;
+    --background: #f2f4f8;
     --background-2: #ffffff;
+    --panel: #ffffff;
     --surface: rgb(15 23 42 / 0.03);
     --surface-strong: rgb(15 23 42 / 0.06);
-    --foreground: #0f172a;
-    --muted: #4b5568;
+    --foreground: #10182a;
+    --muted: #4d596e;
     --border: rgb(15 23 42 / 0.12);
-    --border-strong: rgb(15 23 42 / 0.24);
-    --primary: #5b3df5;
-    --primary-2: #2f6fe8;
-    --accent: #0e7490;
+    --border-strong: rgb(15 23 42 / 0.26);
+    --primary: #1f4fd8;
+    --primary-rgb: 31 79 216;
+    --accent: #1f4fd8;
+    --accent-rgb: 31 79 216;
+    --mark: #ffdc5e;
+    --mark-ink: #1b1600;
     --success: #047857;
-    --warning: #a16207;
+    --warning: #8f5a00;
     --danger: #b91c1c;
-    --glow: 0 0 0 1px rgb(91 61 245 / 0.3), 0 8px 30px -10px rgb(91 61 245 / 0.45);
+    --paper: #ffffff;
+    --paper-ink: #8794ab;
+    --paper-back: #bcc8de;
     --tint: 15 23 42;
-    --shadow: 100 116 139;
-    --composer: rgb(255 255 255 / 0.9);
+    --shadow: 71 85 115;
+    --composer: #ffffff;
     color-scheme: light;
   }
 }
@@ -83,7 +102,11 @@
   --color-surface: var(--surface);
   --color-surface-strong: var(--surface-strong);
   --color-tint: rgb(var(--tint));
+  --color-panel: var(--panel);
+  --color-background-2: var(--background-2);
   --color-primary: var(--primary);
+  --color-mark: var(--mark);
+  --color-mark-ink: var(--mark-ink);
   --color-accent: var(--accent);
   --color-success: var(--success);
   --color-warning: var(--warning);
@@ -107,7 +130,7 @@ body {
 }
 
 ::selection {
-  background: rgb(124 92 255 / 0.45);
+  background: rgb(var(--primary-rgb) / 0.45);
 }
 
 * {
@@ -122,25 +145,27 @@ body {
 }
 
 @utility glass {
-  background: linear-gradient(180deg, rgb(var(--tint) / 0.05), rgb(var(--tint) / 0.02));
+  background: color-mix(in srgb, var(--panel) 90%, transparent);
   border: 1px solid var(--border);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
 @utility btn {
-  @apply relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-xl px-4 py-2.5 text-sm font-medium transition select-none;
+  @apply relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-lg px-4 py-2.5 text-sm font-medium transition select-none;
   @apply disabled:cursor-not-allowed disabled:opacity-50;
 }
 
 @layer components {
   .card {
-    @apply glass rounded-2xl;
-    box-shadow: 0 1px 0 0 rgb(var(--tint) / 0.04) inset, 0 20px 50px -30px rgb(var(--shadow) / 0.8);
+    @apply rounded-xl;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    box-shadow: 0 1px 2px rgb(var(--shadow) / 0.12), 0 14px 32px -24px rgb(var(--shadow) / 0.55);
   }
 
   .input {
-    @apply w-full rounded-xl px-3.5 py-2.5 text-sm text-foreground transition;
+    @apply w-full rounded-lg px-3.5 py-2.5 text-sm text-foreground transition;
     background: rgb(var(--tint) / 0.03);
     border: 1px solid var(--border);
   }
@@ -152,8 +177,8 @@ body {
   }
   .input:focus {
     outline: none;
-    border-color: rgb(124 92 255 / 0.7);
-    box-shadow: 0 0 0 4px rgb(124 92 255 / 0.18);
+    border-color: rgb(var(--primary-rgb) / 0.7);
+    box-shadow: 0 0 0 4px rgb(var(--primary-rgb) / 0.18);
     background: rgb(var(--tint) / 0.05);
   }
   select.input option {
@@ -161,7 +186,7 @@ body {
     color: var(--foreground);
   }
   select.input[multiple] option:checked {
-    background: rgb(124 92 255 / 0.35);
+    background: rgb(var(--primary-rgb) / 0.35);
   }
 
   .label {
@@ -170,21 +195,11 @@ body {
 
   .btn-primary {
     @apply btn text-white;
-    background: var(--brand);
-    background-size: 160% 160%;
-    box-shadow: var(--glow);
-    animation: gradient-pan 8s ease infinite;
+    background: var(--primary);
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.18) inset, 0 8px 20px -12px rgb(var(--primary-rgb) / 0.9);
   }
-  .btn-primary::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.35) 50%, transparent 70%);
-    transform: translateX(-120%);
-    transition: transform 0.8s ease;
-  }
-  .btn-primary:hover:not(:disabled)::after {
-    transform: translateX(120%);
+  .btn-primary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--primary) 88%, black);
   }
   .btn-ghost {
     @apply btn text-foreground;
@@ -232,8 +247,8 @@ body {
   .liquid-sheen {
     inset: -15%;
     background:
-      radial-gradient(260px circle at var(--lx) var(--ly), rgb(124 92 255 / 0.32), transparent 62%),
-      radial-gradient(200px circle at calc(var(--lx) + 70px) calc(var(--ly) - 50px), rgb(34 211 238 / 0.22), transparent 60%),
+      radial-gradient(260px circle at var(--lx) var(--ly), rgb(var(--primary-rgb) / 0.32), transparent 62%),
+      radial-gradient(200px circle at calc(var(--lx) + 70px) calc(var(--ly) - 50px), rgb(var(--accent-rgb) / 0.22), transparent 60%),
       repeating-radial-gradient(circle at var(--lx) var(--ly), rgb(255 255 255 / 0.07) 0 1.5px, transparent 2px 15px);
   }
   .liquid-glow {
@@ -285,16 +300,55 @@ body {
     transition: background 0.2s ease;
   }
   .data-table tbody tr:hover {
-    background: rgb(124 92 255 / 0.06);
+    background: rgb(var(--primary-rgb) / 0.06);
   }
 
-  .text-gradient {
-    background: var(--brand);
-    background-size: 200% 200%;
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    animation: gradient-pan 6s ease infinite;
+  /* A highlighter stroke behind words; `marker-draw` sweeps it in once. */
+  .marker {
+    padding: 0.04em 0.14em;
+    margin: 0 -0.06em;
+    border-radius: 0.1em;
+    color: var(--mark-ink);
+    background: linear-gradient(var(--mark), var(--mark)) no-repeat 0 0 / 100% 100%;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  .marker-draw {
+    animation: marker-draw 0.9s cubic-bezier(0.65, 0, 0.2, 1) 0.55s backwards;
+  }
+
+  /* Two-sided objects turned with rotateY. */
+  .scene-3d {
+    perspective: 1600px;
+  }
+  .solid-3d {
+    transform-style: preserve-3d;
+  }
+  .face {
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+
+  /* Large type sits on tight lines, so the stroke is cut to the height of the letters. */
+  .display .marker,
+  .headline .marker {
+    padding-block: 0;
+    background-size: 100% 78%;
+    background-position: 0 62%;
+  }
+  .display {
+    font-size: clamp(2.6rem, 5.6vw, 5rem);
+    line-height: 1.04;
+    letter-spacing: -0.045em;
+    font-weight: 600;
+    text-wrap: balance;
+  }
+  .headline {
+    font-size: clamp(1.9rem, 3.4vw, 3.1rem);
+    line-height: 1.06;
+    letter-spacing: -0.035em;
+    font-weight: 600;
+    text-wrap: balance;
   }
 
   .shiny-text {
@@ -313,14 +367,6 @@ body {
     animation: shine 1.6s linear infinite;
   }
 
-  .grid-bg {
-    background-image:
-      linear-gradient(to right, rgb(148 163 184 / 0.06) 1px, transparent 1px),
-      linear-gradient(to bottom, rgb(148 163 184 / 0.06) 1px, transparent 1px);
-    background-size: 44px 44px;
-    mask-image: radial-gradient(ellipse at 50% 30%, black 20%, transparent 75%);
-  }
-
   .caret::after {
     content: "";
     display: inline-block;
@@ -333,14 +379,15 @@ body {
   }
 }
 
-/* On the light theme the water is a faint sheen: its highlights are drawn for a dark page. */
+/* The water is drawn for a dark page. On the light theme it is inverted, so only the ripples
+   show, as faint shadows. */
 :root[data-theme="light"] .water {
-  opacity: 0.25 !important;
+  filter: invert(1) hue-rotate(180deg) opacity(0.45);
   mix-blend-mode: multiply;
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme]) .water {
-    opacity: 0.25 !important;
+    filter: invert(1) hue-rotate(180deg) opacity(0.45);
     mix-blend-mode: multiply;
   }
 }
@@ -350,9 +397,8 @@ body {
   to { transform: scale(26); opacity: 0; }
 }
 
-@keyframes gradient-pan {
-  0%, 100% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
+@keyframes marker-draw {
+  from { background-size: 0% 78%; color: var(--foreground); }
 }
 @keyframes shine {
   from { background-position: 150% 0; }
@@ -361,18 +407,9 @@ body {
 @keyframes blink {
   to { opacity: 0; }
 }
-@keyframes aurora {
-  0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
-  33% { transform: translate3d(8%, -6%, 0) rotate(40deg) scale(1.15); }
-  66% { transform: translate3d(-6%, 6%, 0) rotate(-30deg) scale(0.92); }
-  100% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
-}
 @keyframes float {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-10px); }
-}
-@keyframes spin-slow {
-  to { transform: rotate(360deg); }
 }
 @keyframes ping-soft {
   75%, 100% { transform: scale(2.2); opacity: 0; }

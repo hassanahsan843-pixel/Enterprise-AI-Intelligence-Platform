@@ -22,10 +22,6 @@ const nextConfig: NextConfig = {
       { source: "/backend/healthz", destination: `${apiUrl}/healthz` },
     ];
   },
-  async redirects() {
-    // A plain redirect with no page body (ZAP "big redirect").
-    return [{ source: "/", destination: "/chat", permanent: false }];
-  },
   async headers() {
     // Pages get a per-request policy with a nonce (src/proxy.ts). Files the proxy skips are
     // never documents, so they get a policy that allows nothing at all.

@@ -52,6 +52,17 @@ async function ask(page: Page, question: string) {
   await page.getByRole("button", { name: "Send" }).click();
 }
 
+test("a visitor turns an answer over to its source and goes on to sign in", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Ask your company");
+  await page.getByRole("button", { name: "Turn to the source" }).click();
+  await expect(page.getByRole("button", { name: "Back to the answer" })).toBeVisible();
+  await page.getByRole("button", { name: "Director" }).click();
+  await expect(page.getByText("Director: 6 of 6 sample documents")).toBeVisible();
+  await page.getByRole("banner").getByRole("link", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/login/);
+});
+
 test("a knowledge manager publishes a document", async ({ page }) => {
   await signIn(page, "knowledge");
   await expect(page).toHaveURL(/\/chat/);

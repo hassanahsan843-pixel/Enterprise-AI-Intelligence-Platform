@@ -18,11 +18,13 @@ type Enrollment = z.infer<typeof enrollSchema>;
 const input = "input mt-1.5";
 const label = "block text-xs font-medium tracking-wide text-muted";
 const button = "btn-primary w-full py-3";
+/** Going from the password to the second factor turns the form over. */
 const swap = {
-  initial: { opacity: 0, x: 24 },
-  animate: { opacity: 1, x: 0 },
-  exit: { opacity: 0, x: -24 },
-  transition: { duration: 0.35 },
+  initial: { opacity: 0, rotateY: -90 },
+  animate: { opacity: 1, rotateY: 0 },
+  exit: { opacity: 0, rotateY: 90 },
+  transition: { duration: 0.3 },
+  style: { transformPerspective: 1200 },
 };
 
 const post = (body: unknown): RequestInit => ({
@@ -99,7 +101,7 @@ export function LoginForm() {
     <AuthFrame>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{heading}</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">{heading}</h1>
           <p className="mt-1 text-sm text-muted">{intro}</p>
         </div>
         {error && (

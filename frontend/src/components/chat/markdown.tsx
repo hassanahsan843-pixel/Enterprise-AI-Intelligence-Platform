@@ -121,7 +121,7 @@ export function inline(text: string): ReactNode[] {
     }
     if (/^\[S\d+\]$/.test(part)) {
       return (
-        <sup key={key} className="mx-0.5 rounded bg-primary/15 px-1 font-mono text-[0.7em] text-primary">
+        <sup key={key} className="mx-0.5 rounded-sm bg-mark px-1 font-mono text-[0.7em] font-medium text-mark-ink">
           {part.slice(1, -1)}
         </sup>
       );

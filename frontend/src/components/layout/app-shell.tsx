@@ -15,8 +15,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
-import { Aurora, Logo } from "@/components/ui/background";
-import { ScrollProgress, ease } from "@/components/ui/motion";
+import { Backdrop, Logo } from "@/components/ui/background";
+import { ease } from "@/components/ui/motion";
 import { useCan } from "@/lib/permissions";
 
 import { ApiStatus } from "./api-status";
@@ -48,26 +48,21 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
               href={href}
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
-              className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${
+              className={`group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors ${
                 active ? "text-foreground" : "text-muted hover:text-foreground"
               }`}
             >
               {active && (
                 <motion.span
                   layoutId="nav-active"
-                  className="absolute inset-0 rounded-xl"
-                  style={{
-                    background: "linear-gradient(90deg, rgb(124 92 255 / 0.28), rgb(34 211 238 / 0.08))",
-                    boxShadow: "inset 0 0 0 1px rgb(124 92 255 / 0.35)",
-                  }}
+                  className="absolute inset-0 rounded-lg bg-primary/15"
                   transition={{ type: "spring", stiffness: 380, damping: 32 }}
                 />
               )}
               {active && (
                 <motion.span
                   layoutId="nav-bar"
-                  className="absolute top-2 bottom-2 left-0 w-0.5 rounded-full"
-                  style={{ background: "var(--brand)" }}
+                  className="absolute top-2.5 bottom-2.5 left-0 w-[3px] rounded-full bg-accent"
                 />
               )}
               <Icon
@@ -84,7 +79,7 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
 
 function Brand() {
   return (
-    <Link href="/chat" className="flex items-center gap-3 px-2">
+    <Link href="/chat" className="group/brand flex items-center gap-3 px-2">
       <Logo size={34} />
       <span className="leading-tight">
         <span className="block text-sm font-semibold tracking-tight">Enterprise AI</span>
@@ -108,8 +103,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="relative flex min-h-screen">
-      <Aurora />
-      <ScrollProgress />
+      <Backdrop />
 
       {/* Desktop sidebar */}
       <aside className="glass sticky top-0 hidden h-screen w-64 shrink-0 flex-col justify-between border-y-0 border-l-0 p-4 md:flex">

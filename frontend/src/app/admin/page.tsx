@@ -86,7 +86,7 @@ function Tile({
   );
 }
 
-const BAR_COLORS = ["#8b6bff", "#4f8cff", "#22d3ee", "#34d399", "#fbbf24", "#f87171"];
+const BAR_COLORS = ["var(--primary)", "var(--accent)", "var(--mark)", "var(--success)", "var(--warning)", "var(--danger)"];
 
 function Breakdown({ title, values }: { title: string; values: Record<string, number> }) {
   const total = sum(values) || 1;
@@ -146,7 +146,7 @@ export default function Page() {
       {data && (
         <Stagger className="grid grid-cols-2 gap-4 lg:grid-cols-4" onScroll={false}>
           <Tile label="Active users" value={data.active_users} icon={Users} />
-          <Tile label="Questions, 24 h" value={data.questions_24h} icon={MessageCircleQuestion} tone="#8b6bff" />
+          <Tile label="Questions, 24 h" value={data.questions_24h} icon={MessageCircleQuestion} />
           <Tile
             label="Declined to answer, 30 d"
             value={answers ? (100 * (data.answers_30d.abstained ?? 0)) / answers : null}
@@ -159,7 +159,6 @@ export default function Page() {
             value={data.p95_latency_ms_30d ? data.p95_latency_ms_30d / 1000 : null}
             format={(n) => `${n.toFixed(1)} s`}
             icon={Gauge}
-            tone="#4f8cff"
           />
           <Tile label="Published documents" value={data.documents.published ?? 0} icon={FileCheck2} tone="var(--success)" />
           <Tile label="Failed jobs, 24 h" value={data.failed_jobs_24h} icon={TriangleAlert} tone="var(--danger)" />

@@ -40,7 +40,7 @@ export function UserMenu() {
       <span
         aria-hidden
         className="grid size-9 shrink-0 place-items-center rounded-lg text-xs font-semibold text-white"
-        style={{ background: "var(--brand)" }}
+        style={{ background: "var(--primary)" }}
       >
         {initials(data.display_name)}
       </span>

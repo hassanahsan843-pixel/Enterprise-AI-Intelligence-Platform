@@ -29,7 +29,7 @@ function Snippet({ text }: { text: string }) {
     <p className="leading-relaxed text-muted">
       {text.split(/[⟦⟧]/).map((part, index) =>
         index % 2 ? (
-          <mark key={index} className="rounded bg-primary/25 px-0.5 text-foreground">
+          <mark key={index} className="rounded-sm bg-mark px-0.5 text-mark-ink">
             {part}
           </mark>
         ) : (
@@ -66,7 +66,7 @@ export default function Page() {
       <form
         onSubmit={submit}
         role="search"
-        className="card mb-8 flex items-center gap-2 rounded-2xl p-2 transition focus-within:shadow-[0_0_0_1px_rgb(124_92_255/0.5),0_10px_50px_-10px_rgb(124_92_255/0.6)]"
+        className="card mb-8 flex items-center gap-2 p-2 transition focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/20"
       >
         <Search className="ml-2 size-4 shrink-0 text-muted" aria-hidden />
         <input

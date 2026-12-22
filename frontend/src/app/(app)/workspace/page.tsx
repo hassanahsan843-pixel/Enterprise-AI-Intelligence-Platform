@@ -194,7 +194,7 @@ export default function Page() {
             );
           })}
         </div>
-        <form onSubmit={start} className="flex flex-wrap items-end gap-4">
+        <form onSubmit={start} className="flex flex-wrap items-start gap-4">
           <label className="label">
             Task
             <select value={task} onChange={(e) => setTask(e.target.value)} className={`${control} w-60`}>
@@ -224,9 +224,9 @@ export default function Page() {
               </label>
             </>
           ) : (
-            <label className="label">
+            <label className="label min-w-64 flex-1">
               Documents{task === "compare" ? " (older first, pick two)" : ""}
-              <select name="documents" multiple required className={`${control} h-32 w-80`}>
+              <select name="documents" multiple required className={`${control} h-32`}>
                 {documents.data?.items
                   .filter((d) => d.status === "published")
                   .map((d) => (
@@ -237,14 +237,16 @@ export default function Page() {
               </select>
             </label>
           )}
-          <label className="flex cursor-pointer items-center gap-2.5 py-2 text-muted">
-            <input type="checkbox" name="external" className="size-4 accent-[var(--primary)]" />
-            For sharing outside the company (needs approval)
-          </label>
-          <LiquidButton>
-            <Play className="size-4" aria-hidden />
-            Start
-          </LiquidButton>
+          <div className="flex basis-full flex-wrap items-center justify-between gap-3">
+            <label className="flex cursor-pointer items-center gap-2.5 py-2 text-muted">
+              <input type="checkbox" name="external" className="size-4 accent-[var(--primary)]" />
+              For sharing outside the company (needs approval)
+            </label>
+            <LiquidButton>
+              <Play className="size-4" aria-hidden />
+              Start
+            </LiquidButton>
+          </div>
         </form>
       </Panel>
 

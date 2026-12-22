@@ -5,7 +5,6 @@ import {
   AlertTriangle,
   Bookmark,
   BookOpen,
-  Bot,
   ChevronRight,
   Copy,
   RefreshCw,
@@ -17,6 +16,7 @@ import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 
 import { Markdown } from "@/components/chat/markdown";
+import { Logo } from "@/components/ui/background";
 import { ease } from "@/components/ui/motion";
 import { apiFetch } from "@/lib/api";
 
@@ -109,10 +109,9 @@ export function Avatar() {
   return (
     <span
       aria-hidden
-      className="grid size-8 shrink-0 place-items-center rounded-xl text-white"
-      style={{ background: "var(--brand)", boxShadow: "0 0 20px -4px rgb(124 92 255 / 0.8)" }}
+      className="shrink-0"
     >
-      <Bot className="size-4" />
+      <Logo size={32} />
     </span>
   );
 }
@@ -184,7 +183,7 @@ export function Bubble({ message, bookmarked, onBookmark, onRegenerate, readOnly
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.35, ease }}
         className="ml-auto max-w-[85%] rounded-2xl rounded-br-md px-4 py-2.5 text-white shadow-lg"
-        style={{ background: "linear-gradient(135deg, rgb(124 92 255 / 0.9), rgb(79 140 255 / 0.85))" }}
+        style={{ background: "var(--primary)" }}
       >
         <p className="whitespace-pre-wrap">{message.content}</p>
       </motion.article>

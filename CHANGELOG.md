@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased: interface redesign (2026-12-22)
+
+### Added
+- A public start page at `/` (it used to redirect to `/chat`). Scrolling drives a WebGL2 scene of
+  180 pages: loose, indexed, filtered by access, then the three that answer. Below it, an answer
+  that turns over to its source page, and samples of access levels and document tasks.
+- `components/ui/library-scene.tsx`: the scene, with no new dependency. It draws only while
+  visible, shows still pictures with reduced motion, and the page reads the same without WebGL.
+
+### Changed
+- New look, "ink and highlighter": cobalt for actions, and marker yellow for cited passages.
+  Plain panels replace the glass and gradients. Both themes are tokens in `globals.css`.
+- Sign-in shows the scene, and the form turns over for the second factor.
+- The water background is calmer, and now works on the light theme.
+- The task form lines up, and page icons no longer shrink on phones.
+
 ## Unreleased: test audit (2026-12-22)
 
 Unit, boundary, security, integration, system, acceptance and regression testing; the full

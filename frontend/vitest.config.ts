@@ -13,7 +13,7 @@ export default defineConfig({
     // which the browser tests exercise.
     coverage: {
       provider: "v8",
-      include: ["src/lib/**", "src/proxy.ts", "src/components/chat/**", "src/components/settings/**"],
+      include: ["src/lib/**", "src/proxy.ts", "src/components/chat/**", "src/components/settings/**", "src/components/landing/**"],
       exclude: ["**/*.test.*"],
       reporter: ["text-summary", "json-summary"],
       thresholds: { lines: 85, branches: 85, functions: 85, statements: 85 },
